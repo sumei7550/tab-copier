@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {watchLocalState} from '../../extension/watch-state.mjs';
+import {outputModel,rights} from '../../extension/core.mjs';
 
 test('opening popup automatically activates a paid purchase and updates controls even during initial load',async()=>{
   const {publicKey,privateKey}=generateKeyPairSync('ed25519');
@@ -38,6 +39,11 @@ test('opening popup automatically activates a paid purchase and updates controls
     assert.equal(rendered.claims.plan,'trial');assert.equal(rendered.access.groups,true);assert.equal(rendered.access.dedup,true);assert.equal(rendered.access.lists,true);
     const copy=await send('prepareCopy',{scope:'group',groupName:'Research',tabs:[{title:'One',url:'https://example.com'},{title:'Duplicate',url:'https://example.com'}]});
     assert.equal(copy.ok,true);assert.equal(copy.result.count,1);assert.match(copy.result.text,/1\. \[One\]/);assert.equal(copy.result.limited,false);
+    const groupedTabs=[{title:'Grouped',url:'https://example.com/a',windowId:1,groupId:10,groupTitle:'Research'},{title:'Loose',url:'https://example.com/b',windowId:1,groupId:-1,groupTitle:'Ungrouped'}];
+    const outputSettings={scope:'window',format:'markdown',markdownStyle:'ordered',removeDuplicates:true,preserveGroups:true};
+    const structured=await send('prepareCopy',{scope:'window',outputSettings,tabs:groupedTabs});
+    assert.equal(structured.ok,true);
+    assert.equal(structured.result.text,outputModel(groupedTabs,outputSettings,rights(true)).text,'worker copy must equal structured preview');
     assert.equal((await send('restore')).result.status,'active');
     assert.ok(!calls.some(url=>url.includes('/recovery/')),'same-device restore refreshes existing entitlement');
     delete data.entitlement;delete data.refreshToken;

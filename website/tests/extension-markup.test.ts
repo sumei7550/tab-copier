@@ -13,5 +13,7 @@ test('popup and options provide every literal DOM target used by their scripts a
     assert.ok(!html.includes('supportSerial'),'internal support identifier is not visible');
     assert.ok(html.includes('id="restorePurchaseBtn"'),'both surfaces expose the actual restore action');
     assert.ok(!html.includes('id="checkPurchaseBtn"'),'do not expose a misleading local-only purchase check');
+    assert.ok(!html.includes('id="restoreBtn"'),'support and recovery results do not repeat the restore entry');
+    assert.ok(html.includes('id="recoveryDialog"'),'recovery results have a dedicated dialog');
   }
 });

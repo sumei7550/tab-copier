@@ -1,47 +1,158 @@
 import { config } from './config.mjs';
 import { label } from './labels.mjs';
+const supportEmail = 'sumei7550@outlook.com';
+const contactButton = 'Contact Us';
+const proDescription = 'Unlock unlimited copying, tab group support, duplicate URL removal, and advanced Markdown formatting.';
+const copiedTemplate = 'Email template copied. Paste it into your email app and send it to our support team.';
+const actionError = 'Unable to complete this action. Please try again or contact support.';
+
+const restoreMessages = {
+  manual: ['Unable to Restore Purchase', "We couldn't automatically restore your purchase.\n\nIf you've already purchased Tab Copier Pro, contact us with the email address used for your purchase or your PayPal transaction ID. We'll verify your purchase and help restore your access."],
+  permission: ['Access Required', 'Allow access to the purchase site in your Chrome extension settings, then try again.'],
+  config: ['Restore Unavailable', 'Purchase restoration is not available in this build. Contact support for help.'],
+  network: ["Couldn't Connect", 'Check your internet connection, then try restoring your purchase again.'],
+  verification: ["Couldn't Verify Your Purchase", 'We couldn’t verify your purchase at this time. Try again or contact support for help.'],
+  service: ["Couldn't Restore Your Purchase", 'Restoration is temporarily unavailable. Try again or contact support for help.'],
+};
+
+function restoreErrorMode(error) {
+  if (error.message === 'PERMISSION_DENIED') return 'permission';
+  if (error.message === 'PAYMENT_NOT_CONFIGURED') return 'config';
+  if (['UNTRUSTED_LICENSE', 'LICENSE_VERIFICATION_FAILED', 'UNAUTHORIZED', 'REVOKED', 'EXPIRED', 'DEVICE_LIMIT', 'NOT_PAID'].includes(error.message)) return 'verification';
+  if (error.name === 'TypeError' || error.name === 'TimeoutError' || error.message === 'NETWORK_UNAVAILABLE') return 'network';
+  return 'service';
+}
+
 export async function send(type,data={}) { const r=await chrome.runtime.sendMessage({type,...data});if(!r?.ok)throw new Error(r?.error||'SERVICE_UNAVAILABLE');return r.result; }
-export async function permission() { const origin=new URL(config.apiBase).origin+'/*';if(await chrome.permissions.contains({origins:[origin]}))return; if(!await chrome.permissions.request({origins:[origin]}))throw new Error('PERMISSION_DENIED'); }
+// Required host permission is declared at build time. Never trigger a runtime
+// prompt here: moving focus away can destroy the popup before restore starts.
+export async function permission() { const origin=new URL(config.apiBase).origin+'/*';if(!await chrome.permissions.contains({origins:[origin]}))throw new Error('PERMISSION_DENIED'); }
 export function bindDialogs(onChange=()=>{}) {
   const $=id=>document.getElementById(id), result=t=>{$('supportStatus').textContent=t;};
   const track=(event,properties={})=>{if(typeof TabCopierAnalytics!=='undefined')void TabCopierAnalytics.track(event,properties);};
-  const pro=$('proDialog'),support=$('supportDialog');
-  let active=false;
-  const safe=fn=>async()=>{try{await fn();}catch(e){result(label(e.message==='PAYMENT_NOT_CONFIGURED'?'notConfigured':'serviceError'));}};
-  $('proTitle').textContent='Tab Copier Pro';$('proDescription').textContent=label('proRequired');$('plansBtn').textContent=label('viewPlans');$('proClose').textContent=label('cancel');
-  $('proClose').onclick=()=>pro.close();$('supportTitle').textContent=label('contact');$('supportIntro').textContent=label('supportIntro');$('mailHint').textContent=label('mailHint');$('recoveryHint').textContent=label('recoveryHint');
-  $('supportClose').textContent=label('close');$('supportClose').onclick=()=>support.close();
+  const pro=$('proDialog'),support=$('supportDialog'),recovery=$('recoveryDialog'),loading=$('restoreLoading');
+  const restoreNotice=document.createElement('div'),restoreStatus=document.createElement('span');
+  restoreNotice.className='restore-notice';restoreNotice.hidden=true;
+  restoreStatus.setAttribute('role','status');
+  const proRecovery=document.createElement('div'),proRestore=document.createElement('button');
+  proRecovery.className='pro-recovery';
+  proRestore.type='button';proRestore.className='pro-restore-link';
+  const proRestoreLabel='Already purchased? Restore purchase';
+  proRestore.textContent=proRestoreLabel;
+  proRecovery.append(proRestore);pro.append(proRecovery);
+  restoreNotice.append(restoreStatus);
+  const footer=document.querySelector('.footer');
+  if(footer)footer.append(restoreNotice);else $('restorePurchaseBtn').after(restoreNotice);
+  let active=false,restoring=false,successTimer;
+  $('restoreLoadingText').textContent='Restoring your purchase...';
+  $('restoreSlowHint').textContent='This is taking longer than usual. You can stop waiting.';
+  $('restoreCancel').textContent='Stop waiting';
+  loading.addEventListener('cancel',event=>{event.preventDefault();if(!$('restoreCancel').hidden)$('restoreCancel').onclick?.();});
+  function openRecoveryGuide(mode='manual'){
+    const manual=mode==='manual';
+    restoreNotice.hidden=true;
+    const [title,intro]=restoreMessages[mode];
+    $('recoveryTitle').textContent=title;
+    $('recoveryIntro').textContent=intro;
+    $('recoveryPrimary').textContent=manual?contactButton:'Retry';
+    $('recoveryPrimary').onclick=manual?recoveryMail:restore;
+    $('recoveryPrimary').hidden=mode==='config';
+    $('recoveryMailOptions').hidden=!manual;
+    $('recoveryContact').hidden=manual;
+    $('recoveryStatus').textContent='';
+    if(!recovery.open)recovery.showModal();
+  }
+  $('proTitle').textContent='Tab Copier Pro';$('proDescription').textContent=proDescription;$('plansBtn').textContent=label('viewPlans');$('proClose').textContent=label('cancel');
+  $('proClose').onclick=()=>pro.close();$('supportTitle').textContent=label('contact');$('supportIntro').textContent=label('supportIntro');
+  $('supportFallbackHint').textContent='Email app not opening?';
+  $('recoveryClose').setAttribute('aria-label','Close');$('recoveryClose').title='Close';$('recoveryClose').onclick=()=>recovery.close();
+  $('recoveryFallbackHint').textContent='Email app not opening?';
+  $('recoveryCopyTemplate').textContent='Copy email template';
+  $('recoveryContact').textContent=contactButton;
+  $('recoveryContact').onclick=()=>{recovery.close();result('');if(!support.open)support.showModal();};
+  $('supportClose').setAttribute('aria-label','Close');$('supportClose').title='Close';$('supportClose').onclick=()=>support.close();
   $('plansBtn').onclick=async()=>{
     if($('plansBtn').disabled)return;
-    $('plansBtn').disabled=true;$('plansBtn').textContent=chrome.i18n.getUILanguage().startsWith('zh')?'正在打开…':'Opening…';
-    try{if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');await permission();const r=await send('buy');track('Checkout Opened');pro.close();await onChange();if(r.status==='active')result(label('active'));}
-    catch(e){$('proDescription').textContent=label(e.message==='PAYMENT_NOT_CONFIGURED'?'notConfigured':'serviceError')+' ('+e.message+')';}
+    $('plansBtn').disabled=true;$('plansBtn').textContent='Preparing your checkout...';$('proStatus').textContent='';
+    try{if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');await permission();const r=await send('buy');track('Checkout Opened');pro.close();await onChange();if(r.status==='active')result('Pro is active.');}
+    catch(e){$('proStatus').textContent=e.message==='PAYMENT_NOT_CONFIGURED'?label('notConfigured'):actionError;}
     finally{$('plansBtn').disabled=false;$('plansBtn').textContent=label('viewPlans');}
   };
-  async function template(){const s=await send('state');const zh=chrome.i18n.getUILanguage().startsWith('zh');return zh?'问题描述：\n\n参考编号：'+s.supportId+'\n\n仅付款或恢复问题需补充：\n购买联系邮箱：\nPayPal 付款邮箱（选填）：\nPayPal 交易号（如有）：\n\n请勿提供密码或授权凭证。':'Describe your issue:\n\nReference: '+s.supportId+'\n\nFor payment or recovery only:\nPurchase contact email:\nPayPal payer email (optional):\nPayPal transaction ID (if available):\n\nDo not include passwords or authorization tokens.';}
-  $('mailBtn').textContent=label('email');$('mailBtn').onclick=safe(async()=>{const body=await template();await chrome.tabs.create({url:'mailto:sumei7550@outlook.com?subject='+encodeURIComponent('Tab Copier Support')+'&body='+encodeURIComponent(body)});result(label('mailHint'));});
-  $('copyEmailBtn').textContent=label('copyEmail');$('copyEmailBtn').onclick=safe(async()=>{await navigator.clipboard.writeText('sumei7550@outlook.com');result(label('copied'));});
-  $('copyTemplateBtn').textContent=label('copyTemplate');$('copyTemplateBtn').onclick=safe(async()=>{await navigator.clipboard.writeText(await template());result(label('copied'));});
-  async function restore(){
-    if($('restoreBtn').disabled)return;
-    if(pro.open)pro.close();if(!support.open)support.showModal();
-    const buttons=[$('restoreBtn'),$('restorePurchaseBtn')];
-    const zh=chrome.i18n.getUILanguage().startsWith('zh');
-    for(const button of buttons){button.disabled=true;button.textContent=zh?'正在恢复…':'Restoring…';}
-    result(zh?'正在检查付款凭证和恢复申请…':'Checking purchase credentials and recovery request…');
-    try{
-      track('Restore Purchase Clicked');if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');await permission();
-      const r=await send('restore');track('Restore Purchase Result',{status:r.status});
-      result(r.status==='active'?label('active'):(zh?'恢复申请已准备好。请使用上方邮件模板联系客服，收到恢复链接后打开并确认，再点击此处完成恢复。':'Recovery request is ready. Contact support using the email template above. Open and confirm the recovery link you receive, then click Restore purchase again.'));
-      await onChange();
-    }catch(e){result(label(e.message==='PAYMENT_NOT_CONFIGURED'?'notConfigured':'serviceError'));}
-    finally{for(const button of buttons){button.disabled=false;button.textContent=label('restore');}}
+  async function emailTemplate(isRecovery){
+    const state=await send('state').catch(()=>null);
+    const reference='Reference: '+(state?.supportId??'');
+    const paymentDetails='Purchase contact email:\nPayPal payer email (optional):\nPayPal transaction ID (if available):';
+    const intro=isRecovery?'Please help restore my Tab Copier purchase.\n\n'+reference+'\n'+paymentDetails+'\nIssue description:'
+      :'Describe your issue:\n\n'+reference+'\n\nFor payment or recovery only:\n'+paymentDetails;
+    return intro+'\n\nDo not include passwords or authorization tokens.';
   }
-  $('restoreBtn').textContent=label('restore');$('restoreBtn').onclick=restore;
+  function mailActions(isRecovery,mailButton,copyButton,feedback){
+    const subject=isRecovery?'Tab Copier Purchase Recovery':'Tab Copier Support';
+    let sending=false;
+    async function run(copy){
+      if(sending)return;
+      sending=true;
+      mailButton.disabled=true;copyButton.disabled=true;
+      feedback.textContent=copy?'Copying email template...':'';
+      try{
+        const body=await emailTemplate(isRecovery);
+        if(copy){
+          await navigator.clipboard.writeText('To: '+supportEmail+'\nSubject: '+subject+'\n\n'+body);
+          feedback.textContent=isRecovery?copiedTemplate:'Copied! Paste the template into your email app and send it to our support team.';
+        }else{
+          await chrome.tabs.create({url:'mailto:'+supportEmail+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)});
+          feedback.textContent='If a draft opened, add your details and send it. Otherwise, copy the email template below.';
+        }
+      }catch{
+        feedback.textContent=copy?'Couldn’t copy the email template. Please try again.':'Couldn’t open your email app. Copy the email template below.';
+      }finally{sending=false;mailButton.disabled=false;copyButton.disabled=false;}
+    }
+    copyButton.textContent='Copy email template';
+    copyButton.onclick=()=>run(true);
+    return ()=>run(false);
+  }
+  const recoveryMail=mailActions(true,$('recoveryPrimary'),$('recoveryCopyTemplate'),$('recoveryStatus'));
+  $('mailBtn').textContent=contactButton;
+  $('mailBtn').onclick=mailActions(false,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
+  async function restore(){
+    if(restoring)return;
+    restoring=true;
+    if(pro.open)pro.close();if(support.open)support.close();if(recovery.open)recovery.close();
+    clearTimeout(successTimer);
+    const buttons=[$('restorePurchaseBtn'),proRestore];
+    for(const button of buttons){button.disabled=true;button.textContent='Restoring your purchase...';}
+    restoreNotice.hidden=true;
+    $('restoreSlowHint').hidden=true;$('restoreCancel').hidden=true;
+    loading.setAttribute('aria-busy','true');loading.showModal();
+    let cancelled=false,cancelWait;
+    const cancelledResult=new Promise(resolve=>{cancelWait=()=>{cancelled=true;resolve(null);};});
+    $('restoreCancel').onclick=cancelWait;
+    const slowTimer=setTimeout(()=>{$('restoreSlowHint').hidden=false;$('restoreCancel').hidden=false;},8000);
+    const closeLoading=()=>{clearTimeout(slowTimer);if(loading.open)loading.close();loading.setAttribute('aria-busy','false');};
+    const showRestore=t=>{restoreStatus.textContent=t;};
+    try{
+      track('Restore Purchase Clicked');if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');
+      const operation=(async()=>{await permission();if(cancelled)return null;return send('restore');})();
+      const r=await Promise.race([operation,cancelledResult]);
+      closeLoading();
+      if(cancelled||!r)return;
+      track('Restore Purchase Result',{status:r.status});
+      if(r.status==='active'){
+        restoreNotice.hidden=false;showRestore('Pro is active.');successTimer=setTimeout(()=>{restoreNotice.hidden=true;},3000);await onChange();
+      }else if(r.status==='contact'){
+        openRecoveryGuide();
+      }else openRecoveryGuide('service');
+    }catch(e){
+      closeLoading();if(cancelled)return;
+      openRecoveryGuide(restoreErrorMode(e));
+    }
+    finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:label('restore');}}
+  }
+  proRestore.onclick=restore;
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=restore;
   return {
-    update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;$('restoreBtn').hidden=active;$('recoveryHint').hidden=active;if(active&&pro.open)pro.close();},
-    upgrade(){if(active)return;track('Upgrade Viewed');if(support.open)support.close();$('proDescription').textContent=label('proRequired');if(!pro.open)pro.showModal();},
-    contact(){track('Support Opened');result('');if(!support.open)support.showModal();}
+    update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;if(active&&pro.open)pro.close();},
+    upgrade(){if(active||restoring)return;track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
+    contact(){track('Support Opened');if(pro.open)pro.close();if(recovery.open)recovery.close();result('');if(!support.open)support.showModal();}
   };
 }

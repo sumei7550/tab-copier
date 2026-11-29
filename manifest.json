@@ -6,9 +6,8 @@
   "default_locale": "en",
   "description": "__MSG_extensionDescription__",
   "permissions": ["tabs", "storage", "tabGroups", "alarms", "clipboardWrite"],
-  "optional_host_permissions": ["http://localhost:3000/*"],
   "background": { "service_worker": "background.mjs", "type": "module" },
-  "host_permissions": ["https://api.mixpanel.com/*"],
+  "host_permissions": ["https://api.mixpanel.com/*", "http://localhost:3000/*"],
   "action": {
     "default_popup": "popup.html",
     "default_icon": {

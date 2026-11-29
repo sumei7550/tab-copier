@@ -16,8 +16,9 @@ test('activation during initial load is delivered after initialization, with no 
 });
 test('active entitlement closes stale paywall, hides upgrade entry and prevents reopening it',()=>{
   const nodes=new Map<string,any>();
-  const node=(id:string)=>{if(!nodes.has(id))nodes.set(id,{open:false,hidden:false,textContent:'',close(){this.open=false;},showModal(){this.open=true;}});return nodes.get(id);};
-  (globalThis as any).document={getElementById:node};
+  const node=(id:string)=>{if(!nodes.has(id))nodes.set(id,{open:false,hidden:false,textContent:'',setAttribute(){},addEventListener(){},append(){},after(){},close(){this.open=false;},showModal(){this.open=true;}});return nodes.get(id);};
+  let created=0;
+  (globalThis as any).document={getElementById:node,createElement:()=>node('dynamic-'+created++),querySelector:()=>null};
   (globalThis as any).chrome={i18n:{getUILanguage:()=> 'en'}};
   const dialogs=bindDialogs();
   dialogs.upgrade();assert.equal(node('proDialog').open,true);

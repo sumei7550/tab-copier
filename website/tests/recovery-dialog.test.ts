@@ -1,0 +1,93 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+test('restore leaves paywall, shows loading, and opens guidance only after an unsuccessful result',async()=>{
+  const entry=new URL('../../extension/client.mjs',import.meta.url);
+  const source=(await readFile(entry,'utf8'))
+    .replace("import { config } from './config.mjs';","const config={apiBase:'https://sandbox.example',publicKey:'test'};")
+    .replace("from './labels.mjs'","from '"+new URL('../../extension/labels.mjs',import.meta.url).href+"'");
+  const {bindDialogs,permission}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+  for(const outcome of ['active','contact','network','verification','service','unexpected','cancel']){
+    const nodes=new Map<string,any>(),created:any[]=[];
+    function element(){return {open:false,hidden:false,disabled:false,textContent:'',className:'',attrs:{} as any,children:[] as any[],setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
+    const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
+    let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='';
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async(text:string)=>{copied=text;}}}});
+    (globalThis as any).document={getElementById:get,createElement(){const node=element();created.push(node);return node;},querySelector:()=>get('footer')};
+    (globalThis as any).chrome={i18n:{getUILanguage:()=> 'zh-CN'},permissions:{contains:async()=>true},tabs:{create:async({url}:any)=>{mailUrl=url;}},runtime:{sendMessage:async(message:any)=>{if(message.type==='state')return {ok:true,result:{supportId:'TC-test-install'}};requests++;return new Promise(resolve=>{resolveRequest=resolve;});}}};
+    const dialogs=bindDialogs(async()=>{updates++;});dialogs.upgrade();
+    assert.equal(get('plansBtn').textContent,'See Plans');
+    assert.equal(get('proClose').textContent,'Continue with Free');
+    assert.equal(get('mailBtn').textContent,'Contact Us');
+    assert.equal(get('recoveryContact').textContent,'Contact Us');
+    assert.equal(get('proDescription').textContent,'Unlock unlimited copying, tab group support, duplicate URL removal, and advanced Markdown formatting.');
+    const restore=created.find(node=>node.textContent==='Already purchased? Restore purchase');
+    const pending=restore.onclick();
+    assert.equal(get('proDialog').open,false);assert.equal(get('supportDialog').open,false);
+    const notice=created.find(node=>node.className==='restore-notice'),loading=get('restoreLoading');
+    assert.equal(notice.hidden,true);assert.equal(loading.open,true);assert.equal(loading.attrs['aria-busy'],'true');assert.equal(restore.disabled,true);
+    await Promise.resolve();await Promise.resolve();
+    await get('restorePurchaseBtn').onclick();assert.equal(requests,1,'duplicate restore is ignored');
+    if(outcome==='cancel'){
+      get('restoreCancel').onclick();await pending;
+      assert.equal(loading.open,false);assert.equal(restore.disabled,false);assert.equal(notice.hidden,true);
+      resolveRequest({ok:true,result:{status:'contact'}});await Promise.resolve();await Promise.resolve();
+      assert.equal(get('recoveryDialog').open,false,'late result after cancel does not open a dialog');
+      assert.equal(updates,0);continue;
+    }
+    const errors:Record<string,string>={network:'NETWORK_UNAVAILABLE',verification:'LICENSE_VERIFICATION_FAILED',service:'SERVICE_UNAVAILABLE'};
+    resolveRequest(errors[outcome]?{ok:false,error:errors[outcome]}:{ok:true,result:{status:outcome}});
+    await pending;
+    assert.equal(restore.disabled,false);assert.equal(loading.open,false);assert.equal(loading.attrs['aria-busy'],'false');
+    assert.equal(get('proDialog').open,false);
+    if(outcome==='active'){
+      assert.equal(updates,1);assert.equal(get('supportDialog').open,false);
+      assert.equal(get('recoveryDialog').open,false);
+    }else{
+      assert.equal(updates,0);assert.equal(get('supportDialog').open,false);
+      assert.equal(get('recoveryDialog').open,true);
+      assert.equal(notice.hidden,true,'result dialog replaces background status');
+      assert.equal(get('recoveryStatus').textContent,'','no repeated steps or submitted-request claim');
+      assert.equal(get('recoveryMailOptions').hidden,outcome!=='contact');
+      assert.equal(get('recoveryContact').hidden,outcome==='contact');
+      assert.equal(get('recoveryPrimary').textContent,outcome==='contact'?'Contact Us':'Retry');
+      const titles:Record<string,string>={contact:'Unable to Restore Purchase',network:"Couldn't Connect",verification:"Couldn't Verify Your Purchase",service:"Couldn't Restore Your Purchase",unexpected:"Couldn't Restore Your Purchase"};
+      assert.equal(get('recoveryTitle').textContent,titles[outcome]);
+      if(outcome==='contact'){
+        assert.equal(get('recoveryIntro').textContent,"We couldn't automatically restore your purchase.\n\nIf you've already purchased Tab Copier Pro, contact us with the email address used for your purchase or your PayPal transaction ID. We'll verify your purchase and help restore your access.");
+        assert.equal(get('recoveryFallbackHint').textContent,'Email app not opening?');
+        assert.equal(get('recoveryCopyTemplate').textContent,'Copy email template');
+        await get('recoveryPrimary').onclick();
+        assert.equal(new URL(mailUrl).pathname,'sumei7550@outlook.com');
+        assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Purchase Recovery');
+        await get('recoveryCopyTemplate').onclick();
+        assert.ok(copied.startsWith('To: sumei7550@outlook.com\nSubject: Tab Copier Purchase Recovery\n\n'));
+        assert.ok(copied.includes('Reference: TC-test-install'));assert.ok(copied.includes('Purchase contact email:'));
+        assert.ok(get('recoveryStatus').textContent.startsWith('Email template copied.'));
+        dialogs.contact();
+        await get('copyTemplateBtn').onclick();
+        assert.ok(copied.startsWith('To: sumei7550@outlook.com\nSubject: Tab Copier Support\n\n'));
+        assert.ok(copied.includes('Reference: TC-test-install'));assert.ok(copied.includes('Describe your issue:'));
+        assert.ok(get('supportStatus').textContent.startsWith('Copied!'));
+        (globalThis as any).navigator.clipboard.writeText=async()=>{throw Error('denied');};
+        await get('copyTemplateBtn').onclick();assert.ok(get('supportStatus').textContent.includes('try again'));
+        await get('recoveryCopyTemplate').onclick();
+        assert.ok(get('recoveryStatus').textContent.includes('try again'));
+      }
+      if(outcome==='network'){
+        const retry=get('recoveryPrimary').onclick();
+        assert.equal(get('recoveryDialog').open,false);assert.equal(loading.open,true);assert.equal(notice.hidden,true);
+        await Promise.resolve();await Promise.resolve();
+        resolveRequest({ok:true,result:{status:'contact'}});await retry;
+        assert.equal(get('recoveryPrimary').textContent,'Contact Us');assert.equal(notice.hidden,true);
+      }
+    }
+  }
+  let prompts=0;
+  (globalThis as any).chrome.permissions={contains:async()=>false,request:async()=>{prompts++;return true;}};
+  await assert.rejects(permission(),/PERMISSION_DENIED/);
+  assert.equal(prompts,0,'withheld site access must not trigger a permission popup');
+  (globalThis as any).chrome.permissions.contains=async()=>true;
+  await permission();assert.equal(prompts,0);
+});

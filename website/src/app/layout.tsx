@@ -1,6 +1,14 @@
 import type { Metadata } from 'next';
 import './style.css';
-export const metadata: Metadata = { title: 'Tab Copier Pro · 沙盒', description: 'Tab Copier 沙盒支付与自动激活验证' };
+export const metadata: Metadata = { title: 'Tab Copier Pro', description: 'Compare Tab Copier Pro plans and manage your purchase.' };
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <html lang="zh-CN"><body><header><a href="/">Tab Copier</a><span>沙盒开发 · 不用于正式收款</span><a href="mailto:sumei7550@outlook.com">联系客服</a></header><main>{children}</main></body></html>;
+  const sandbox = process.env.PAYPAL_ENV === 'sandbox';
+  return <html lang="en"><body>
+    <header className="site-header"><nav aria-label="Main navigation">
+      <a className="site-brand" href="/">Tab Copier</a>
+      {sandbox && <span className="site-sandbox">Sandbox · No real payments</span>}
+      <a href="mailto:sumei7550@outlook.com?subject=Tab%20Copier%20Support">Contact Support</a>
+    </nav></header>
+    <main>{children}</main>
+  </body></html>;
 }

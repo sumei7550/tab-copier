@@ -1,6 +1,6 @@
 .payment-receipt {
   max-width: 520px;
-  margin: clamp(32px, 8vh, 96px) auto 0;
+  margin: clamp(24px, 5vh, 48px) auto 0;
   padding: clamp(24px, 6vw, 44px);
   border-radius: 16px;
   box-shadow: 0 10px 28px rgb(25 35 70 / 5%);
@@ -13,8 +13,8 @@
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #eef0ff;
-  color: #414fc7;
+  background: var(--purchase-tint);
+  color: var(--purchase-blue-dark);
   font-size: 28px;
   font-weight: 650;
 }
@@ -36,7 +36,7 @@
 }
 
 .payment-receipt-spinner {
-  border: 2px solid #c6cdf8;
+  border: 2px solid #bbcfee;
   border-top-color: currentColor;
   border-radius: 50%;
   animation: payment-receipt-spin 0.9s linear infinite;
@@ -80,6 +80,19 @@
 .payment-receipt-retry {
   max-width: 100%;
   margin-top: 24px;
+}
+
+.payment-receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-top: 24px;
+}
+
+.payment-receipt-actions a:focus-visible,
+.payment-receipt-actions a:hover {
+  text-decoration: underline;
 }
 
 .payment-receipt-support {

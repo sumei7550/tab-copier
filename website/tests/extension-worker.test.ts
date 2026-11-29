@@ -26,6 +26,17 @@ test('worker serializes concurrent free copies and charges only committed copies
   await send('releaseCopy',{operation:operations[1]});await send('releaseCopy',{operation:operations[2]});
   assert.equal(data.copyQuota.used,1);assert.equal((await send('state')).result.remaining,2);
 });
+test('worker rejects explicit Pro preview output before reserving free quota',async()=>{
+  data={};
+  for(const outputSettings of [{format:'markdown',markdownStyle:'ordered'},{removeDuplicates:true},{scope:'group'},{scope:'window',format:'markdown',preserveGroups:true}]){
+    const r=await send('prepareCopy',{tabs,outputSettings});
+    assert.equal(r.error,'PRO_REQUIRED');assert.equal(data.copyQuota,undefined);
+  }
+  // A hidden Markdown style does not require Pro when copying a free URL format.
+  const r=await send('prepareCopy',{tabs,outputSettings:{format:'urls',markdownStyle:'ordered'}});
+  assert.equal(r.ok,true);assert.equal(r.result.text,tabs.map(t=>t.url).join('\n'));
+  await send('releaseCopy',{operation:r.result.operation});
+});
 test('upgrade-only provisional legacy policy preserves originals without unlocking groups',async()=>{
   data={};installed({reason:'update',previousVersion:'1.2.0'});
   const r=await send('state');assert.equal(r.result.access.unlimited,true);assert.equal(r.result.access.groups,false);

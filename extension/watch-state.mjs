@@ -8,7 +8,7 @@ export function watchLocalState(storage, onChange, onError) {
     finally{running=false;}
   }
   storage.onChanged.addListener((changes,area)=>{
-    if(area!=='local'||!Object.keys(changes).some(k=>['scope','format','markdownStyle','removeDuplicates','removeTracking','excludePinned','includeGroupName','entitlement','copyQuota','legacyOriginal'].includes(k)))return;
+    if(area!=='local'||!Object.keys(changes).some(k=>['scope','format','markdownStyle','removeDuplicates','removeTracking','excludePinned','includeGroupName','preserveGroups','entitlement','copyQuota','legacyOriginal'].includes(k)))return;
     pending=true;void flush();
   });
   return {ready(){ready=true;pending=true;return flush();}};

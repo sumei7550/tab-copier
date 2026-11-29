@@ -1,5 +1,5 @@
 type Result = {status:string};
-export const terminalPaymentStates = new Set(['paid','review','refunded','reversed']);
+export const terminalPaymentStates = new Set(['paid','review','refunded','reversed','failed']);
 function wait(ms:number,signal:AbortSignal){
   return new Promise<void>((resolve,reject)=>{
     signal.throwIfAborted();

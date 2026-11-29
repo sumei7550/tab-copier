@@ -24,8 +24,17 @@
   <script src="i18n.js"></script>
   <script src="analytics.js"></script>
 
-  <dialog id="proDialog"><h2 id="proTitle"></h2><p id="proDescription"></p><button type="button" id="plansBtn" class="primary-btn"></button><button type="button" id="proClose"></button></dialog>
-  <dialog id="supportDialog"><h2 id="supportTitle"></h2><p id="supportIntro"></p><button type="button" id="mailBtn" class="primary-btn"></button><p id="mailHint"></p><p>sumei7550@outlook.com</p><button type="button" id="copyEmailBtn"></button><button type="button" id="copyTemplateBtn"></button><hr><p id="recoveryHint"></p><button type="button" id="restoreBtn"></button><p id="supportStatus" role="status"></p><button type="button" id="supportClose"></button></dialog>
+  <dialog id="proDialog" aria-labelledby="proTitle" aria-describedby="proDescription"><h2 id="proTitle"></h2><p id="proDescription"></p><p id="proContext"></p><p id="proStatus" role="alert"></p><button type="button" id="plansBtn" class="primary-btn"></button><button type="button" id="proClose" class="purchase-secondary"></button></dialog>
+  <dialog id="supportDialog" aria-labelledby="supportTitle"><button type="button" id="supportClose" class="support-close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><h2 id="supportTitle"></h2><p id="supportIntro"></p><button type="button" id="mailBtn" class="primary-btn"></button><div class="support-fallback"><span id="supportFallbackHint"></span> <button type="button" id="copyTemplateBtn"></button></div><p id="supportStatus" role="status"></p></dialog>
+  <dialog id="restoreLoading" class="restore-loading" aria-labelledby="restoreLoadingText" tabindex="-1"><div class="restore-loading-content"><span class="restore-spinner" aria-hidden="true"></span><p id="restoreLoadingText" role="status"></p><p id="restoreSlowHint" hidden></p><button type="button" id="restoreCancel" hidden></button></div></dialog>
+  <dialog id="recoveryDialog" class="recovery-dialog" aria-labelledby="recoveryTitle" aria-describedby="recoveryIntro">
+    <button type="button" id="recoveryClose" class="recovery-close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2 id="recoveryTitle"></h2><p id="recoveryIntro"></p>
+    <button type="button" id="recoveryPrimary" class="primary-btn"></button>
+    <div id="recoveryMailOptions" class="recovery-mail-options"><span id="recoveryFallbackHint"></span> <button type="button" id="recoveryCopyTemplate"></button></div>
+    <button type="button" id="recoveryContact" class="recovery-contact"></button>
+    <p id="recoveryStatus" role="status"></p>
+  </dialog>
   <script type="module" src="options.js"></script>
 </body>
 </html>

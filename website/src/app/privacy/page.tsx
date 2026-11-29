@@ -1,1 +1,13 @@
-export default function Privacy(){return <section className="panel"><h1>购买与恢复数据说明</h1><p>此页面适用于 Tab Copier 沙盒购买和人工恢复流程。</p><h2>我们保存什么</h2><p>购买联系邮箱、PayPal 返回的付款邮箱、所选套餐、订单和 PayPal 交易标识、付款状态、授权到期时间，以及随机生成的插件安装标识。人工恢复还会保存申请、核查备注和恢复处理时间。</p><h2>用途与服务商</h2><p>这些数据用于确认付款、激活权益、处理退款撤销及人工恢复。网站和接口运行于 Vercel，订单与授权存储于 Supabase，付款由 PayPal 处理。购买邮箱不发送给 Mixpanel，也不用于营销。本版不自动发送邮件。</p><h2>邮箱与授权</h2><p>填写的联系邮箱未经验证，不作为购买归属的唯一证明。购买不需要注册 Tab Copier 账号。我们不接收或保存 PayPal 登录密码、银行卡信息、标签页标题、URL 或复制内容。</p><p>如需查询、更正或请求删除购买联系信息，请发送邮件至 <a href="mailto:sumei7550@outlook.com">sumei7550@outlook.com</a>。处理时需核实订单归属；删除相关记录可能影响后续恢复。</p></section>;}
+export default function Privacy() {
+  return <section className="panel">
+    <h1>Purchase and recovery data</h1>
+    <p>This notice covers Tab Copier purchases and manual purchase recovery.</p>
+    <h2>What we store</h2>
+    <p>We store your purchase email, the payer email returned by PayPal, your plan, order and PayPal transaction IDs, payment status, license expiry, and a randomly generated extension installation ID. For manual recovery, we also store the request, verification notes, and processing timestamps.</p>
+    <h2>How we use it</h2>
+    <p>We use this data to verify payments, activate Pro, handle refunds and reversals, and restore purchases. Vercel hosts the site and API, Supabase stores order and license records, and PayPal processes payments. We do not share your purchase email with Mixpanel, use it for marketing, or send automated purchase emails.</p>
+    <h2>Email and purchase verification</h2>
+    <p>Your purchase email is not verified and is not the sole proof of ownership. You can buy without creating a Tab Copier account. We do not receive or store PayPal passwords, card details, tab titles, URLs, or copied content.</p>
+    <p>To access, correct, or request deletion of your purchase contact data, email <a href="mailto:sumei7550@outlook.com">sumei7550@outlook.com</a>. We need to verify ownership, and deleting records may affect your ability to restore your purchase.</p>
+  </section>;
+}

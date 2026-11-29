@@ -10,7 +10,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
@@ -50,8 +50,9 @@ async function seed(plan = 'month', payer = randomUUID()) {
   const installation = randomUUID(), purchase = randomUUID(), poll = randomUUID(), website = randomUUID();
   await db.query('insert into purchase_sessions(id,installation_id,poll_hash,ticket_hash,website_hash,ticket_used_at) values($1,$2,$3,$4,$5,now())', [purchase, installation, poll, randomUUID(), website]);
   const order = await call('reserve_order', [purchase, website, plan, plan === 'trial' ? 99 : plan === 'lifetime' ? 1200 : 499]);
-  await db.query('update orders set provider_order_id=$2 where id=$1', [order.id, 'P' + randomUUID()]);
-  return { installation, purchase, poll, order, payer, capture: 'C' + randomUUID(), refresh: randomUUID() };
+  const provider = 'P' + randomUUID();
+  await db.query('update orders set provider_order_id=$2 where id=$1', [order.id, provider]);
+  return { installation, purchase, poll, website, order, provider, payer, capture: 'C' + randomUUID(), refresh: randomUUID() };
 }
 async function paid(s: Awaited<ReturnType<typeof seed>>) { return call('record_capture', [s.order.id, s.capture, s.payer]); }
 async function activate(s: Awaited<ReturnType<typeof seed>>) { return call('activate_purchase', [s.purchase, s.poll, s.installation, s.refresh]); }
@@ -138,4 +139,38 @@ test('checkout stores contact email atomically and retries cannot replace the or
   await assert.rejects(call('reserve_order',[purchase,'wrong','trial',99,'buyer@example.com']),/UNAUTHORIZED/);
   const previous=await seed();
   const result=await db.query<{purchase_email:string|null}>('select purchase_email from orders where id=$1',[previous.order.id]);assert.equal(result.rows[0].purchase_email,null);
+});
+
+test('checkout keeps a fixed ten-minute deadline and only replaces a confirmed closed order', async () => {
+  const s = await seed();
+  const close = (reason: string) => call('close_checkout_order', [s.order.id, s.provider, reason, false]);
+  const reserve = (expected: string | null, plan = 'month', amount = 499) =>
+    call('reserve_checkout_order', [s.purchase, s.website, plan, amount, 'buyer@example.com', expected]);
+
+  assert.equal(Date.parse(s.order.checkout_expires_at) - Date.parse(s.order.created_at), 600_000);
+  assert.equal((await reserve(s.order.id)).checkout_expires_at, s.order.checkout_expires_at);
+  assert.equal(await close('expired'), false);
+  await assert.rejects(reserve(null, 'trial', 99), /ORDER_PLAN_LOCKED/);
+  await db.query("update orders set checkout_expires_at=now()-interval '1 second' where id=$1", [s.order.id]);
+  assert.equal(await close('expired'), true);
+  assert.equal(await close('expired'), false);
+  assert.equal(await call('claim_checkout_capture', [s.order.id, s.provider]), false);
+  await assert.rejects(paid(s), /REVOKED/);
+  await assert.rejects(reserve(s.order.id), /ORDER_CHANGED/);
+  const replacement = await reserve(null, 'trial', 99);
+  assert.notEqual(replacement.id, s.order.id);
+  assert.equal(replacement.plan, 'trial');
+  assert.equal(await call('close_checkout_order', [replacement.id, null, 'cancelled', false]), true);
+  assert.equal((await call('resume_checkout', [s.purchase, s.poll, randomUUID()])).status, 'not_created');
+});
+
+test('cancellation cannot release an order once capture is claimed or settled', async () => {
+  const s = await seed();
+  const close = () => call('close_checkout_order', [s.order.id, s.provider, 'cancelled', false]);
+  assert.equal(await call('close_checkout_order', [s.order.id, null, 'cancelled', false]), false);
+  assert.equal(await call('claim_checkout_capture', [s.order.id, s.provider]), true);
+  assert.equal(await close(), false);
+  assert.equal((await paid(s)).status, 'paid');
+  assert.equal(await close(), false);
+  assert.equal((await activate(s)).plan, 'month');
 });

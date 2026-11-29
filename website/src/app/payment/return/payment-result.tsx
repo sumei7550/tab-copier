@@ -1,0 +1,151 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { pollPayment } from '@/lib/payment-poll';
+import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
+import './receipt.css';
+
+const copy = {
+  checking: { title: 'Verifying your payment...', detail: 'Please keep this page open while we check your order.', tone: 'waiting' },
+  pending: { title: 'Payment Processing', detail: "We're waiting for payment confirmation.", tone: 'waiting' },
+  paid: { title: 'Payment Successful', detail: 'Your purchase is confirmed.', tone: 'success' },
+  review: { title: 'Payment Needs Review', detail: 'Contact support to verify your order and activate Pro. Please don’t pay again.', tone: 'attention' },
+  refunded: { title: 'Payment Refunded', detail: 'Check PayPal for refund details, or contact support for help.', tone: 'attention' },
+  reversed: { title: 'Payment Reversed', detail: 'Check PayPal for transaction details, or contact support for help.', tone: 'attention' },
+  left: { title: 'Payment Cancelled', detail: 'You left PayPal before completing your payment.', tone: 'attention' },
+  cancelled: { title: 'Order Cancelled', detail: 'You can now choose a new plan.', tone: 'attention' },
+  expired: { title: 'Order Expired', detail: 'You can now choose a new plan.', tone: 'attention' },
+  failed: { title: 'Payment Failed', detail: "We couldn't complete your payment. Please try again.", tone: 'attention' },
+  unavailable: { title: 'Payment Status Unavailable', detail: 'We couldn’t verify the status of this order. If you already paid, reopen Tab Copier to check your purchase, or contact support.', tone: 'attention' },
+} as const;
+
+type ReceiptState = keyof typeof copy;
+
+export default function PaymentResult({ view }: { view: 'return' | 'success' | 'pending' | 'cancel' }) {
+  const [status, setStatus] = useState<ReceiptState>('checking');
+  const [orderId, setOrderId] = useState<string>();
+  const [canResume, setCanResume] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const source = new URLSearchParams(location.search);
+    const target = new URLSearchParams();
+    for (const key of view === 'return' ? ['order', 'token'] : ['order']) {
+      if (source.has(key)) target.set(key, source.get(key) ?? '');
+    }
+
+    async function readResult() {
+      if (!target.size && view !== 'return') {
+        if (!controller.signal.aborted) setStatus(view === 'cancel' ? 'left' : 'unavailable');
+        return;
+      }
+      let boundOrder: string | undefined;
+      try {
+        const response = await fetch(`/api/checkout/status?${target}`, {
+          cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+        });
+        const result = await response.json();
+        controller.signal.throwIfAborted();
+        if (!response.ok || typeof result.orderId !== 'string') throw new Error('ORDER_NOT_FOUND');
+        boundOrder = result.orderId;
+        setOrderId(boundOrder);
+        let state = result.status;
+
+        if (view === 'return' && state === 'created' && !target.size) {
+          setStatus('unavailable');
+          return;
+        }
+        if (view === 'return' && state === 'created') {
+          const captured = await pollPayment({
+            signal: controller.signal,
+            attempts: 2,
+            delay: 2000,
+            onRetry: () => {},
+            request: async () => {
+              const capture = await fetch(orderPath('/api/checkout/capture', result.orderId), {
+                method: 'POST', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+              });
+              const data = await capture.json();
+              if (!capture.ok) throw new Error(data.error || 'SERVICE_UNAVAILABLE');
+              return data;
+            },
+          });
+          state = captured.status;
+          if (state === 'failed') {
+            setStatus('failed');
+            return;
+          }
+        }
+        controller.signal.throwIfAborted();
+
+        if (view === 'cancel' && state === 'created' && !result.confirming) {
+          setCanResume(result.resumable === true);
+          setStatus('left');
+          return;
+        }
+        const canonical = paymentResultPath(state, result.orderId);
+        if (new URL(canonical, location.origin).pathname !== location.pathname) {
+          location.replace(canonical);
+          return;
+        }
+        switch (state) {
+          case 'paid':
+          case 'review':
+          case 'refunded':
+          case 'reversed':
+          case 'cancelled':
+          case 'expired':
+            setStatus(state);
+            break;
+          default:
+            setStatus('pending');
+        }
+      } catch {
+        if (controller.signal.aborted) return;
+        if (view === 'return' && boundOrder) location.replace(paymentResultPath('created', boundOrder));
+        else setStatus('unavailable');
+      }
+    }
+    void readResult();
+    return () => controller.abort();
+  }, [view]);
+
+  const receipt = copy[status];
+  return (
+    <section className="panel payment-receipt" aria-labelledby="payment-result-title">
+      <div role="status" aria-atomic="true">
+        <span className="payment-receipt-mark" data-tone={receipt.tone} aria-hidden="true">
+          {status === 'paid' ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+          ) : status === 'checking' ? (
+            <span className="payment-receipt-spinner" />
+          ) : '!'}
+        </span>
+        <h1 id="payment-result-title">{receipt.title}</h1>
+        <p className="payment-receipt-summary">{receipt.detail}</p>
+      </div>
+
+      {status === 'paid' && (
+        <div className="payment-receipt-next">
+          <h2>Open Tab Copier to use Pro</h2>
+          <p>Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase. If Pro still doesn’t appear, select Restore purchase in the extension.</p>
+        </div>
+      )}
+      {status === 'pending' && orderId && <button className="payment-receipt-retry"
+        onClick={() => location.assign(orderPath('/payment/return', orderId))}>Check Payment Status</button>}
+      {['left', 'cancelled', 'expired', 'failed', 'unavailable'].includes(status) && (
+        <div className="payment-receipt-actions">
+          <a href="/pricing">View Plans</a>
+          {canResume && orderId && <a href={orderPath('/checkout/resume', orderId)}>Continue Previous Order</a>}
+        </div>
+      )}
+      {status !== 'checking' && (
+        <div className="payment-receipt-support">
+          <a href="mailto:sumei7550@outlook.com?subject=Tab%20Copier%20Payment%20Support">Contact Support</a>
+        </div>
+      )}
+    </section>
+  );
+}

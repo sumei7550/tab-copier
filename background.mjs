@@ -1,5 +1,5 @@
 import { config } from './extension/config.mjs';
-import { defaults, rights, quotaState, localDay, reserveCopy, commitCopy, outputModel } from './extension/core.mjs';
+import { defaults, rights, quotaState, localDay, reserveCopy, commitCopy, outputModel, requiresPro, effectiveSettings } from './extension/core.mjs';
 import { verifyEntitlement } from './extension/verify.mjs';
 import { createPurchaseFlow } from './extension/purchase.mjs';
 let queue = Promise.resolve();
@@ -7,7 +7,12 @@ let checkFlight,refreshFlight,restoreFlight;
 let initFlight;
 const serial = fn => { const run = queue.then(fn); queue = run.catch(() => {}); return run; };
 async function api(path, data, credential) {
-  const response = await fetch(config.apiBase + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(credential ? { Authorization: 'Bearer ' + credential } : {}) }, body: JSON.stringify(data), signal: AbortSignal.timeout(20_000) });
+  let response;
+  try {
+    response = await fetch(config.apiBase + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(credential ? { Authorization: 'Bearer ' + credential } : {}) }, body: JSON.stringify(data), signal: AbortSignal.timeout(20_000) });
+  } catch {
+    throw new Error('NETWORK_UNAVAILABLE');
+  }
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'SERVICE_UNAVAILABLE'); return result;
 }
@@ -23,12 +28,12 @@ async function initializeStorage() {
 function initialize(){if(!initFlight)initFlight=initializeStorage().finally(()=>{initFlight=undefined;});return initFlight;}
 async function verify(envelope) {
   if (!config.publicKey) throw new Error('PAYMENT_NOT_CONFIGURED');
-  const claims = await verifyEntitlement(envelope, config.publicKey);
+  const claims = await verifyEntitlement(envelope, config.publicKey).catch(() => { throw new Error('LICENSE_VERIFICATION_FAILED'); });
   if (claims.keyId !== config.keyId || claims.environment !== config.environment) throw new Error('UNTRUSTED_LICENSE');
   return claims;
 }
 async function state(refresh = false) {
-  await initialize(); let s = await chrome.storage.local.get(null), networkIssue = false;
+  await initialize(); let s = await chrome.storage.local.get(null), networkIssue = false, refreshError;
   if (refresh && s.refreshToken) {
     try {
       const r = await api('/api/licenses/refresh', { installationId: s.installationId }, s.refreshToken);
@@ -36,14 +41,14 @@ async function state(refresh = false) {
     } catch (e) {
       if (['REVOKED', 'EXPIRED', 'UNAUTHORIZED'].includes(e.message)) {
         await chrome.storage.local.remove('entitlement'); s.entitlement = null;
-      } else networkIssue = true;
+      } else { networkIssue = true; refreshError = e.message; }
     }
   }
   let claims = null;
   try { if (s.entitlement) claims = await verify(s.entitlement); } catch { /* No trusted active cached entitlement. */ }
   const access = rights(!!claims, !!s.legacyOriginal);
   const quota = quotaState(s.copyQuota, localDay(), Date.now());
-  return { access, claims, networkIssue, remaining: Math.max(0, 3 - quota.used - quota.leases.length), settings: { ...defaults, ...Object.fromEntries(Object.keys(defaults).map(k => [k, s[k] ?? defaults[k]])) }, supportId: 'TC-' + s.installationId, paymentConfigured: !!config.publicKey };
+  return { access, claims, networkIssue, ...(refreshError ? { refreshError } : {}), remaining: Math.max(0, 3 - quota.used - quota.leases.length), settings: { ...defaults, ...Object.fromEntries(Object.keys(defaults).map(k => [k, s[k] ?? defaults[k]])) }, supportId: 'TC-' + s.installationId, paymentConfigured: !!config.publicKey };
 }
 async function performPurchaseCheck() {
   const s = await chrome.storage.local.get(null);
@@ -74,7 +79,7 @@ async function resumePurchasePolling(s){
 async function restorePurchase() {
     if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');
     const s = await chrome.storage.local.get(null);
-    if (s.refreshToken) { const current = await state(true); if (current.claims) return { status: 'active' }; if (current.networkIssue) throw new Error('SERVICE_UNAVAILABLE'); }
+    if (s.refreshToken) { const current = await state(true); if (current.claims) return { status: 'active' }; if (current.networkIssue) throw new Error(current.refreshError || 'SERVICE_UNAVAILABLE'); }
     if(s.purchaseId&&s.pollToken){const purchase=await checkPurchase();if(purchase.status==='active')return purchase;}
     if (s.recoveryId && s.recoverySecret && Date.parse(s.recoveryExpiresAt) > Date.now()) {
       try {
@@ -103,8 +108,10 @@ async function handle(message) {
   if (message.type === 'checkPurchase') return checkPurchase();
   if (message.type === 'restore') {if(!restoreFlight)restoreFlight=restorePurchase().finally(()=>{restoreFlight=undefined;});return restoreFlight;}
   if (message.type === 'prepareCopy') {
-    const current = await state(); const settings = { ...current.settings, scope: message.scope || current.settings.scope };
-    if (settings.scope === 'group' && !current.access.groups) throw new Error('PRO_REQUIRED');
+    const current = await state();
+    const requested = message.outputSettings || {};
+    const settings = { ...effectiveSettings(current.settings,current.access), ...Object.fromEntries(Object.keys(defaults).filter(k=>Object.hasOwn(requested,k)).map(k=>[k,requested[k]])), scope: message.scope || requested.scope || current.settings.scope };
+    if (requiresPro(settings, current.access)) throw new Error('PRO_REQUIRED');
     const model = outputModel(message.tabs || [], settings, current.access, message.groupName || '');
     if (!model.items.length) throw new Error('EMPTY_SELECTION');
     const operation = crypto.randomUUID();

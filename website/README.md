@@ -102,6 +102,6 @@ node scripts/build-extension.mjs
 node scripts/build-extension.mjs --api-base https://YOUR-SANDBOX.vercel.app --public-key website/sandbox-public-key.pem
 ```
 
-构建只复制白名单文件，并在生成包中固定 API 和公钥；网站源码、node_modules、私钥和 .env 不进入扩展包。API 主机为可选权限，在用户主动升级/恢复时申请。最低 Chrome 120。此输出不是上架包。
+构建只复制白名单文件，并在生成包中固定 API 和公钥；网站源码、node_modules、私钥和 .env 不进入扩展包。固定 API 主机列入必需 host_permissions，构建时替换 localhost，不申请所有网站权限。购买/恢复仅检查授权，不调用运行时权限请求，避免授权提示导致 popup 关闭。用户若限制站点访问，需到 Chrome 扩展详情允许服务域名。安装/更新仍可能由 Chrome 提示权限。最低 Chrome 120。此输出不是上架包。
 
 主插件复制由 MV3 worker 串行授权并分配本地复制许可，剪贴板成功才提交；预览和复制共用 extension/core.mjs，设为 Pro 的功能不能只靠设置页布尔值开启。当前老安装保留策略是待确认建议值，不可直接正式发布。新增范围标签覆盖现有语言，完整计费/客服文案目前优先中英文，其余存在英文回退，发布前补齐。
