@@ -1,7 +1,9 @@
 export default function Privacy() {
   return <section className="panel">
     <h1>Purchase and recovery data</h1>
-    <p>This notice covers Tab Copier purchases and manual purchase recovery.</p>
+    <p>This notice covers Tab Copier purchases, manual purchase recovery, and the daily free copy allowance.</p>
+    <h2>Daily free copies</h2>
+    <p>The extension sends the local date, the number of free copies used, and the reset time to our API. A signed site cookie remembers this allowance in the same browser profile until local midnight. The allowance request does not include an account or tab contents.</p>
     <h2>What we store</h2>
     <p>We store your purchase email, the payer email returned by PayPal, your plan, order and PayPal transaction IDs, payment status, license expiry, and a randomly generated extension installation ID. For manual recovery, we also store the request, verification notes, and processing timestamps.</p>
     <h2>How we use it</h2>

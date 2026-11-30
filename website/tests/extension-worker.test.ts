@@ -11,6 +11,31 @@ before(async()=>{
 });
 function send(type:string,body:Record<string,any>={}){return new Promise<any>(resolve=>{listener({type,...body},{id:'test-extension',url:'chrome-extension://test-extension/popup.html'},resolve);});}
 const tabs=[{id:1,title:'Title',url:'https://example.com/a'},{id:2,title:'Duplicate',url:'https://example.com/a'}];
+test('validated site backup restores the local count after reinstall', async () => {
+  const original = globalThis.fetch;
+  let saved = 0;
+  globalThis.fetch = async (url, options) => {
+    assert.match(String(url), /\/api\/copy-quota$/);
+    assert.equal(options?.credentials, 'include');
+    const { day, used } = JSON.parse(String(options?.body));
+    saved = Math.max(used, saved);
+    return Response.json({ day, used: saved });
+  };
+  data = {};
+  try {
+    for (let i = 0; i < 3; i++) {
+      const prepared = await send('prepareCopy', { tabs });
+      assert.equal(prepared.ok, true);
+      assert.equal((await send('commitCopy', { operation: prepared.result.operation })).ok, true);
+    }
+    assert.equal(saved, 3);
+    data = {}; // Extension storage disappears while the site cookie survives.
+    assert.equal((await send('state')).result.remaining, 0);
+    assert.equal((await send('prepareCopy', { tabs })).error, 'QUOTA_EXHAUSTED');
+  } finally {
+    globalThis.fetch = original;
+  }
+});
 test('worker enforces free features even if settings page flags were manipulated',async()=>{
   data={removeDuplicates:true,markdownStyle:'ordered',scope:'window',format:'markdown'};
   const r=await send('prepareCopy',{tabs,scope:'window'});assert.equal(r.ok,true);assert.equal(r.result.count,2);assert.ok(!r.result.text.startsWith('1.'));

@@ -186,6 +186,12 @@ body {
 .primary-btn:active {
   transform: scale(0.98);
 }
+#copyBtn:disabled {
+  background: #4a83c6;
+  color: #fff;
+  cursor: not-allowed;
+  transform: none;
+}
 .toast {
   text-align: center;
   font-size: 13px;

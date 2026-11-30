@@ -5,7 +5,43 @@ import { createPurchaseFlow } from './extension/purchase.mjs';
 let queue = Promise.resolve();
 let checkFlight,refreshFlight,restoreFlight;
 let initFlight;
+let quotaBackupRetryAt = 0;
 const serial = fn => { const run = queue.then(fn); queue = run.catch(() => {}); return run; };
+// Called on the same queue as copy reservations and commits.
+async function syncQuotaBackup(quota) {
+  const now = Date.now();
+  if (quota.day !== localDay(now) || now < quotaBackupRetryAt) return quota;
+  const { copyQuotaBackup } = await chrome.storage.local.get('copyQuotaBackup');
+  if (copyQuotaBackup?.day === quota.day && copyQuotaBackup.used === quota.used) return quota;
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  let result;
+  try {
+    const response = await fetch(config.apiBase + '/api/copy-quota', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ day: quota.day, used: quota.used, expiresAt: midnight.getTime() }),
+      signal: AbortSignal.timeout(1500),
+      redirect: 'error',
+    });
+    if (!response.ok) throw new Error('QUOTA_BACKUP_UNAVAILABLE');
+    result = await response.json();
+    if (result.day !== quota.day || !Number.isInteger(result.used) || result.used < quota.used || result.used > 3) {
+      throw new Error('INVALID_QUOTA_BACKUP');
+    }
+  } catch {
+    quotaBackupRetryAt = Date.now() + 30_000;
+    return quota;
+  }
+  const merged = { ...quota, used: result.used };
+  await chrome.storage.local.set({
+    copyQuotaBackup: { day: quota.day, used: merged.used },
+    ...(merged.used !== quota.used ? { copyQuota: merged } : {}),
+  });
+  return merged;
+}
 async function api(path, data, credential) {
   let response;
   try {
@@ -100,7 +136,13 @@ async function handle(message) {
     const cached=await state();
     if(s.purchaseId&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});
     if(!s.lastLicenseCheck||Date.now()-s.lastLicenseCheck>12*3_600_000)refreshInBackground();
-    return cached;
+    if (cached.access.unlimited) return cached;
+    return serial(async () => {
+      const { copyQuota } = await chrome.storage.local.get('copyQuota');
+      const now = Date.now();
+      const quota = await syncQuotaBackup(quotaState(copyQuota, localDay(now), now));
+      return { ...cached, remaining: Math.max(0, 3 - quota.used - quota.leases.length) };
+    });
   }
   if (message.type === 'buy') {
     return buy();
@@ -116,8 +158,10 @@ async function handle(message) {
     if (!model.items.length) throw new Error('EMPTY_SELECTION');
     const operation = crypto.randomUUID();
     if (!current.access.unlimited) {
-      const s = await chrome.storage.local.get('copyQuota');
-      await chrome.storage.local.set({ copyQuota: reserveCopy(s.copyQuota, localDay(), Date.now(), operation) });
+      const { copyQuota } = await chrome.storage.local.get('copyQuota');
+      const now = Date.now();
+      const quota = await syncQuotaBackup(quotaState(copyQuota, localDay(now), now));
+      await chrome.storage.local.set({ copyQuota: reserveCopy(quota, localDay(), Date.now(), operation) });
     }
     return { text: model.text, count: model.items.length, operation, limited: !current.access.unlimited };
   }
@@ -126,6 +170,7 @@ async function handle(message) {
     if (s.copyQuota) {
       const quota = message.type === 'commitCopy' ? commitCopy(s.copyQuota, message.operation) : { ...s.copyQuota, leases: s.copyQuota.leases.filter(l => l.id !== message.operation) };
       await chrome.storage.local.set({ copyQuota: quota });
+      if (message.type === 'commitCopy' && quota.used !== s.copyQuota.used) await syncQuotaBackup(quota);
     }
     return { ok: true };
   }
