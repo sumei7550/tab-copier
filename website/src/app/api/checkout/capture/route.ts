@@ -4,6 +4,7 @@ import { settle } from '@/lib/settle';
 import { providerPaymentDeclined } from '@/lib/order-closure';
 import { ApiError, db, rateLimit, route, rpc, uuid, websiteOrigin } from '@/lib/server';
 export const runtime = 'nodejs';
+export const maxDuration=60;
 export const POST = route(async req => {
   websiteOrigin(req); await rateLimit(req, 'capture', 15);
   const session = await checkout(req);
@@ -18,6 +19,7 @@ export const POST = route(async req => {
   const { data: order, error } = await query.maybeSingle();
   if (error) throw new ApiError('STORAGE_UNAVAILABLE', 503);
   if (!order?.provider_order_id) throw new ApiError('ORDER_NOT_FOUND', 404);
+  if(order.status==='review')return settle(order.provider_order_id);
   if (order.status !== 'created') return { status: order.status };
   if (!orderId && !token) throw new ApiError('ORDER_NOT_FOUND', 404);
   const provider = await paypal(`/v2/checkout/orders/${encodeURIComponent(order.provider_order_id)}`);

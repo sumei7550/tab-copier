@@ -57,7 +57,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
           setStatus('unavailable');
           return;
         }
-        if (view === 'return' && state === 'created') {
+        if (view === 'return' && ['created','review'].includes(state)) {
           const captured = await pollPayment({
             signal: controller.signal,
             attempts: 2,
@@ -65,7 +65,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
             onRetry: () => {},
             request: async () => {
               const capture = await fetch(orderPath('/api/checkout/capture', result.orderId), {
-                method: 'POST', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
+                method: 'POST', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(45_000)]),
               });
               const data = await capture.json();
               if (!capture.ok) throw new Error(data.error || 'SERVICE_UNAVAILABLE');
@@ -136,7 +136,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
           <p>Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase. If Pro still doesn’t appear, select Restore purchase in the extension.</p>
         </div>
       )}
-      {status === 'pending' && orderId && <button className="payment-receipt-retry"
+      {['pending','review'].includes(status) && orderId && <button className="payment-receipt-retry"
         onClick={() => location.assign(orderPath('/payment/return', orderId))}>Check Payment Status</button>}
       {['left', 'cancelled', 'expired', 'failed', 'unavailable','trial_email_used','trial_email_pending'].includes(status) && (
         <div className="payment-receipt-actions">

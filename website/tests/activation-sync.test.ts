@@ -17,12 +17,13 @@ test('opening popup automatically activates a paid purchase and updates controls
     runtime:{id:'extension',getURL:(s:string)=>'chrome-extension://extension/'+s,onMessage:{addListener(fn:any){handler=fn;}},onInstalled:{addListener(){}}},
     alarms:{async create(){},async clear(){},onAlarm:{addListener(){}}},tabs:{async create(){throw Error('no checkout required');}}
   };
-  const originalFetch=globalThis.fetch;let recoveryConfirmed=false;
+  const originalFetch=globalThis.fetch;let recoveryConfirmed=false,legacyReview=false;
   globalThis.fetch=(async(url:any)=>{
     calls.push(String(url));
     if(String(url).endsWith('/recovery/requests'))return {ok:true,json:async()=>({recoveryId:'request',recoverySecret:'secret',expiresAt:new Date(Date.now()+86400000).toISOString()})};
     if(String(url).endsWith('/redeem')&&!recoveryConfirmed)return {ok:false,json:async()=>({error:'RECOVERY_PENDING'})};
-    return {ok:true,json:async()=>String(url).endsWith('/status')?{status:'paid'}:{entitlement,refreshToken:'refresh'}};
+    if(String(url).endsWith('/checkout')){legacyReview=false;return {ok:true,json:async()=>({status:'paid'})};}
+    return {ok:true,json:async()=>String(url).endsWith('/status')?{status:legacyReview?'review':'paid'}:{entitlement,refreshToken:'refresh'}};
   }) as any;
   try{
     const entry=new URL('../../background.mjs',import.meta.url);
@@ -46,8 +47,9 @@ test('opening popup automatically activates a paid purchase and updates controls
     assert.equal(structured.result.text,outputModel(groupedTabs,outputSettings,rights(true)).text,'worker copy must equal structured preview');
     assert.equal((await send('restore')).result.status,'active');
     assert.ok(!calls.some(url=>url.includes('/recovery/')),'same-device restore refreshes existing entitlement');
-    delete data.entitlement;delete data.refreshToken;
+    delete data.entitlement;delete data.refreshToken;legacyReview=true;
     assert.equal((await send('restore')).result.status,'active','same restore action also retrieves a locally known paid purchase');
+    assert.ok(calls.some(url=>url.endsWith('/checkout')),'legacy review is rechecked against original checkout before activation');
     data={schema13:true,installationId:'new-install'};
     const results=await Promise.all([send('restore'),send('restore')]);
     assert.ok(results.every(result=>result.result.status==='contact'));

@@ -10,11 +10,26 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
 after(async () => { await db.close(); });
+test('individually reverified legacy trial review receives one license without another payment',async()=>{
+  const s=await seed('trial');await db.query("update orders set status='review',provider_capture_id=$2 where id=$1",[s.order.id,s.capture]);
+  await assert.rejects(call('record_capture',[s.order.id,'wrong-capture',s.payer]),/REVOKED/);
+  assert.equal((await paid(s)).status,'paid');const a=await activate(s);
+  await paid(s);const b=await activate(s);assert.equal(a.license_id,b.license_id);assert.equal(a.expires_at,b.expires_at);
+});
+test('review repair cannot reopen refunded, closed, nontrial or already licensed orders',async()=>{
+  for(const kind of ['refunded','closed','month','licensed']){
+    const s=await seed(kind==='month'?'month':'trial');
+    if(kind==='licensed')await paid(s);
+    await db.query("update orders set status=$2,provider_capture_id=$3 where id=$1",[s.order.id,kind==='refunded'?'refunded':'review',s.capture]);
+    if(kind==='closed')await db.query("update orders set closed_at=now(),close_reason='cancelled' where id=$1",[s.order.id]);
+    await assert.rejects(paid(s),/REVOKED/);
+  }
+});
 test('verified buyer aliases are idempotent, cannot be rebound and never bypass payment state',async()=>{
   const a=await seed(),b=await seed();await paid(a);await paid(b);
   assert.equal(await call('record_transaction_alias',['BUYER123456789012',a.order.id,'manual_paypal_dashboard','Checked seller dashboard']),true);

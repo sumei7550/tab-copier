@@ -6,6 +6,12 @@ function payload() { return { id: 'PAYPAL1', status: 'COMPLETED', payer: { payer
 test('only the exact completed, matched payment is accepted', () => {
   assert.deepEqual(verifiedCapture(payload(), order, 'SELLER1'), { captureId: 'CAPTURE1', payerId: 'PAYER1',payerEmail:null });
 });
+test('payer identity and email support current payment_source.paypal responses without legacy payer',()=>{
+  const p:any=payload();delete p.payer;p.payment_source={paypal:{account_id:'CURRENT-PAYER',email_address:'Buyer@Example.com'}};
+  const verified=verifiedCapture(p,order,'SELLER1');assert.equal(verified.payerId,'CURRENT-PAYER');assert.equal(verified.payerEmail,'buyer@example.com');
+  p.payment_source.paypal={};assert.equal(verifiedCapture(p,order,'SELLER1').payerId,null);assert.equal(verifiedCapture(p,order,'SELLER1').payerEmail,null);
+  p.payment_source.paypal.email_address='invalid';assert.equal(verifiedCapture(p,order,'SELLER1').payerEmail,null);
+});
 test('a browser-approved order does not grant entitlement', () => {
   const p = payload(); p.status = 'APPROVED'; assert.throws(() => verifiedCapture(p, order, 'SELLER1'));
 });

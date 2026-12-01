@@ -45,7 +45,7 @@ async function syncQuotaBackup(quota) {
 async function api(path, data, credential) {
   let response;
   try {
-    response = await fetch(config.apiBase + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(credential ? { Authorization: 'Bearer ' + credential } : {}) }, body: JSON.stringify(data), signal: AbortSignal.timeout(20_000) });
+    response = await fetch(config.apiBase + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(credential ? { Authorization: 'Bearer ' + credential } : {}) }, body: JSON.stringify(data), signal: AbortSignal.timeout(path.endsWith('/checkout')?45_000:20_000) });
   } catch {
     throw new Error('NETWORK_UNAVAILABLE');
   }
@@ -89,7 +89,11 @@ async function state(refresh = false) {
 async function performPurchaseCheck() {
   const s = await chrome.storage.local.get(null);
   if (!s.purchaseId || !s.pollToken) return { status: 'not_created' };
-  const order = await api(`/api/purchases/${s.purchaseId}/status`, {}, s.pollToken);
+  let order = await api(`/api/purchases/${s.purchaseId}/status`, {}, s.pollToken);
+  if(order.status==='review'){
+    try{order=await api(`/api/purchases/${s.purchaseId}/checkout`,{},s.pollToken);}
+    catch(error){if(error.message==='PAYMENT_UNDER_REVIEW')return {status:'review'};throw error;}
+  }
   if (order.status !== 'paid') return order;
   const r = await api(`/api/purchases/${s.purchaseId}/activate`, { installationId: s.installationId }, s.pollToken);
   await verify(r.entitlement);

@@ -13,7 +13,10 @@ export function verifiedCapture(payload: any, order: { id: string; provider_orde
   if (capture.status !== 'COMPLETED' || capture.final_capture !== true ||
       capture.amount?.currency_code !== 'USD' || capture.amount?.value !== price(order.plan) ||
       typeof capture.id !== 'string' || !capture.id) throw new Error('PAYMENT_MISMATCH');
-  const rawEmail=payload.payer?.email_address;
-  const payerEmail=typeof rawEmail==='string'&&rawEmail.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(rawEmail)?rawEmail.toLowerCase():null;
-  return { captureId: capture.id, payerId: typeof payload.payer?.payer_id === 'string' ? payload.payer.payer_id : null,payerEmail };
+  // Orders v2 may return payer details under payment_source.paypal rather than payer.
+  const source=payload.payment_source?.paypal;
+  const rawEmail=[payload.payer?.email_address,source?.email_address].find(email=>typeof email==='string'&&email.length<=254&&/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email));
+  const payerEmail=typeof rawEmail==='string'?rawEmail.toLowerCase():null;
+  const payerId=[payload.payer?.payer_id,source?.account_id].find(id=>typeof id==='string'&&id.trim().length>0);
+  return { captureId: capture.id, payerId:typeof payerId==='string'?payerId:null,payerEmail };
 }

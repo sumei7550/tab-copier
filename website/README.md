@@ -1,5 +1,7 @@
 # Tab Copier 1.3 · 沙盒工程
 
+已收款旧 trial/review 修复：在 007 后执行 `008_reconcile_legacy_trial_review.sql`。插件或原购买结果页会对当前私密会话的历史未授权订单重新向 PayPal 核款，通过后补建授权；不新建付款、不批量放行 review，不恢复退款/撤销或已有授权的订单。见 `../docs/1.3/LEGACY_PAID_REVIEW_REPAIR.md`。
+
 2026-12-01 试用规则更新：三天体验只限制购买联系邮箱，不限制 PayPal 付款账号；检查放在付款前。升级现有 001–006 数据库时需执行 `007_trial_purchase_email.sql`。不增加用户表或用户密码；详见 `../docs/1.3/TRIAL_EMAIL_POLICY.md`。旧 review 订单不自动更改，须单独核查。
 
 这是独立于已上线 1.2 的 Next.js 工程。仅允许 Sandbox，Live 主动返回 LIVE_DISABLED，不用于发布收费。根目录 popup/options/manifest 已开始接入此后端，dist 仍保留原构建，不作为 1.3 发布包。
