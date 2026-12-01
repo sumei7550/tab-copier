@@ -13,14 +13,15 @@ test('opening popup automatically activates a paid purchase and updates controls
   let data:any={schema13:true,installationId:'install',purchaseId:'purchase',pollToken:'private',markdownStyle:'ordered',removeDuplicates:true},handler:any;
   const listeners:any[]=[],calls:string[]=[];
   (globalThis as any).chrome={
-    storage:{onChanged:{addListener(fn:any){listeners.push(fn);}},local:{async get(){return structuredClone(data);},async set(values:any){Object.assign(data,structuredClone(values));for(const fn of listeners)fn(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,{newValue:v}])),'local');},async remove(){}}},
+    storage:{onChanged:{addListener(fn:any){listeners.push(fn);}},local:{async get(){return structuredClone(data);},async set(values:any){Object.assign(data,structuredClone(values));for(const fn of listeners)fn(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,{newValue:v}])),'local');},async remove(keys:any){for(const key of [keys].flat())delete data[key];}}},
     runtime:{id:'extension',getURL:(s:string)=>'chrome-extension://extension/'+s,onMessage:{addListener(fn:any){handler=fn;}},onInstalled:{addListener(){}}},
     alarms:{async create(){},async clear(){},onAlarm:{addListener(){}}},tabs:{async create(){throw Error('no checkout required');}},
     contextMenus:{create(){},onClicked:{addListener(){}}}
   };
-  const originalFetch=globalThis.fetch;let recoveryConfirmed=false,legacyReview=false;
+  const originalFetch=globalThis.fetch;let recoveryConfirmed=false,legacyReview=false,expiredOldRefresh=false;
   globalThis.fetch=(async(url:any)=>{
     calls.push(String(url));
+    if(expiredOldRefresh&&(String(url).endsWith('/licenses/refresh')||String(url).endsWith('/activate')))return {ok:false,json:async()=>({error:'EXPIRED'})};
     if(String(url).endsWith('/recovery/requests'))return {ok:true,json:async()=>({recoveryId:'request',recoverySecret:'secret',expiresAt:new Date(Date.now()+86400000).toISOString()})};
     if(String(url).endsWith('/redeem')&&!recoveryConfirmed)return {ok:false,json:async()=>({error:'RECOVERY_PENDING'})};
     if(String(url).endsWith('/checkout')){legacyReview=false;return {ok:true,json:async()=>({status:'paid'})};}
@@ -53,6 +54,25 @@ test('opening popup automatically activates a paid purchase and updates controls
     delete data.entitlement;delete data.refreshToken;legacyReview=true;
     assert.equal((await send('restore')).result.status,'active','same restore action also retrieves a locally known paid purchase');
     assert.ok(calls.some(url=>url.endsWith('/checkout')),'legacy review is rechecked against original checkout before activation');
+    const oldRecovery={schema13:true,installationId:'old-install',purchaseId:'old-purchase',pollToken:'old-poll',refreshToken:'old-refresh',recoveryId:'request',recoverySecret:'secret',recoveryExpiresAt:new Date(Date.now()+86400000).toISOString()};
+    data=structuredClone(oldRecovery);expiredOldRefresh=true;recoveryConfirmed=true;
+    let start=calls.length;
+    assert.equal((await send('restore')).result.status,'active','expired old refresh must not prevent confirmed recovery');
+    assert.ok(calls.slice(start).some(url=>url.endsWith('/licenses/refresh')));
+    assert.ok(calls.slice(start).some(url=>url.endsWith('/redeem')));
+    assert.ok(!calls.slice(start).some(url=>url.endsWith('/activate')),'old purchase activation must not block recovery');
+    data=structuredClone(oldRecovery);start=calls.length;
+    await send('state');
+    for(let i=0;i<50&&data.refreshToken==='old-refresh';i++)await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(data.refreshToken,'refresh','opening the popup automatically redeems a confirmed recovery');
+    assert.ok(calls.slice(start).some(url=>url.endsWith('/redeem')));
+    assert.ok(!calls.slice(start).some(url=>url.endsWith('/activate')));
+    data={...structuredClone(oldRecovery),entitlement};start=calls.length;
+    await send('state');
+    for(let i=0;i<50&&data.refreshToken==='old-refresh';i++)await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(data.refreshToken,'refresh','a cached entitlement must not suppress automatic recovery');
+    assert.ok(calls.slice(start).some(url=>url.endsWith('/redeem')));
+    expiredOldRefresh=false;recoveryConfirmed=false;
     data={schema13:true,installationId:'new-install'};
     const results=await Promise.all([send('restore'),send('restore')]);
     assert.ok(results.every(result=>result.result.status==='contact'));

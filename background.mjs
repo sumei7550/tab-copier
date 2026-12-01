@@ -4,7 +4,7 @@ import { defaults, rights, quotaState, reserveCopy, commitCopy, outputModel, req
 import { verifyEntitlement } from './extension/verify.mjs';
 import { createPurchaseFlow } from './extension/purchase.mjs';
 let queue = Promise.resolve();
-let checkFlight,refreshFlight,restoreFlight;
+let checkFlight,refreshFlight,restoreFlight,recoveryFlight;
 let initFlight;
 let offscreenFlight;
 const quotaClock = createQuotaClock();
@@ -98,6 +98,8 @@ async function performPurchaseCheck() {
   if (order.status !== 'paid') return order;
   const r = await api(`/api/purchases/${s.purchaseId}/activate`, { installationId: s.installationId }, s.pollToken);
   await verify(r.entitlement);
+  const latest=await chrome.storage.local.get('refreshToken');
+  if(latest.refreshToken&&latest.refreshToken!==s.refreshToken)return {status:'active'};
   await chrome.storage.local.set({ refreshToken: r.refreshToken, entitlement: r.entitlement, lastLicenseCheck: Date.now() });
   await chrome.alarms.clear('purchase-check'); return { status: 'active' };
 }
@@ -110,6 +112,23 @@ const buy=createPurchaseFlow({
   schedule:async()=>{await chrome.storage.local.set({purchaseStartedAt:Date.now()});await chrome.alarms.create('purchase-check',{delayInMinutes:0.5,periodInMinutes:0.5});},
 });
 function refreshInBackground(){if(!refreshFlight)refreshFlight=state(true).catch(()=>{}).finally(()=>{refreshFlight=undefined;});}
+async function redeemPendingRecovery(){
+  const s=await chrome.storage.local.get(null);
+  if(!s.recoveryId||!s.recoverySecret||Date.parse(s.recoveryExpiresAt)<=Date.now())return 'invalid';
+  try{
+    const r=await api(`/api/recovery/${s.recoveryId}/redeem`,{installationId:s.installationId},s.recoverySecret);
+    await verify(r.entitlement);
+    await chrome.storage.local.set({refreshToken:r.refreshToken,entitlement:r.entitlement,lastLicenseCheck:Date.now()});
+    await chrome.storage.local.remove(['purchaseId','pollToken','recoveryId','recoverySecret','recoveryExpiresAt']);
+    return 'active';
+  }catch(e){
+    if(e.message==='RECOVERY_PENDING')return 'pending';
+    if(['EXPIRED','REVOKED','UNAUTHORIZED'].includes(e.message))return 'invalid';
+    throw e;
+  }
+}
+function attemptRecovery(){if(!recoveryFlight)recoveryFlight=redeemPendingRecovery().finally(()=>{recoveryFlight=undefined;});return recoveryFlight;}
+function redeemInBackground(){void attemptRecovery().catch(()=>{});}
 async function resumePurchasePolling(s){
   if(!s.purchaseStartedAt||Date.now()-s.purchaseStartedAt>600_000){
     await chrome.storage.local.set({purchaseStartedAt:Date.now()});
@@ -121,14 +140,12 @@ async function restorePurchase() {
     if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');
     const s = await chrome.storage.local.get(null);
     if (s.refreshToken) { const current = await state(true); if (current.claims) return { status: 'active' }; if (current.networkIssue) throw new Error(current.refreshError || 'SERVICE_UNAVAILABLE'); }
-    if(s.purchaseId&&s.pollToken){const purchase=await checkPurchase();if(purchase.status==='active')return purchase;}
     if (s.recoveryId && s.recoverySecret && Date.parse(s.recoveryExpiresAt) > Date.now()) {
-      try {
-        const r = await api(`/api/recovery/${s.recoveryId}/redeem`, { installationId: s.installationId }, s.recoverySecret);
-        await verify(r.entitlement); await chrome.storage.local.set({ refreshToken: r.refreshToken, entitlement: r.entitlement, lastLicenseCheck: Date.now() });
-        await chrome.storage.local.remove(['purchaseId', 'pollToken']); return { status: 'active' };
-      } catch (e) { if (e.message === 'RECOVERY_PENDING') return { status: 'contact' }; if (!['EXPIRED', 'REVOKED', 'UNAUTHORIZED'].includes(e.message)) throw e; }
+      const recovery=await attemptRecovery();
+      if(recovery==='active')return {status:'active'};
+      if(recovery==='pending')return {status:'contact'};
     }
+    if(s.purchaseId&&s.pollToken&&!s.refreshToken){const purchase=await checkPurchase();if(purchase.status==='active')return purchase;}
     const r = await api('/api/recovery/requests', { installationId: s.installationId });
     await chrome.storage.local.set({ recoveryId: r.recoveryId, recoverySecret: r.recoverySecret, recoveryExpiresAt: r.expiresAt });
     return { status: 'contact' };
@@ -137,10 +154,11 @@ async function restorePurchase() {
 async function handle(message) {
   await initialize();
   if (message.type === 'state') {
-    const s = await chrome.storage.local.get(['purchaseId', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
+    const s = await chrome.storage.local.get(['purchaseId', 'refreshToken', 'recoveryId', 'recoverySecret', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
     const cached=await state();
-    if(s.purchaseId&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});
-    if(!s.lastLicenseCheck||Date.now()-s.lastLicenseCheck>12*3_600_000)refreshInBackground();
+    if(s.recoveryId&&s.recoverySecret&&Date.parse(s.recoveryExpiresAt)>Date.now())redeemInBackground();
+    else if(s.purchaseId&&!s.refreshToken&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});
+    if(!s.recoveryId&&(!s.lastLicenseCheck||Date.now()-s.lastLicenseCheck>12*3_600_000))refreshInBackground();
     if (cached.access.unlimited) return cached;
     return serial(async () => {
       const { copyQuota } = await chrome.storage.local.get('copyQuota');
