@@ -1,24 +1,69 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
-let data:Record<string,any>={},listener:any,installed:any,contextClick:any,contextMenu:any,openedPopup:any,fallbackWindow:any,popupError=false;
+let data:Record<string,any>={},sessionData:Record<string,any>={},listener:any,installed:any,contextClick:any,contextMenus:any[]=[],openedPopup:any,fallbackWindow:any,popupError=false,clipboardText='',clipboardOk=true,offscreenCreated=false,queryTabs:any[]|undefined;
 before(async()=>{
   (globalThis as any).chrome={
-    storage:{local:{async get(){return structuredClone(data);},async set(v:any){Object.assign(data,structuredClone(v));},async remove(keys:any){for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}}},
-    runtime:{id:'test-extension',getURL:(s:string)=>'chrome-extension://test-extension/'+s,onMessage:{addListener(fn:any){listener=fn;}},onInstalled:{addListener(fn:any){installed=fn;}}},
-    alarms:{async clear(){},async create(){},onAlarm:{addListener(){}}},tabs:{async create(){throw new Error('unexpected external navigation');}},
-    i18n:{getUILanguage:()=> 'en'},contextMenus:{create(item:any){contextMenu=item;},onClicked:{addListener(fn:any){contextClick=fn;}}},
-    action:{async openPopup(options:any){if(popupError)throw Error('popup unavailable');openedPopup=options;}},windows:{async create(options:any){fallbackWindow=options;}},
+    storage:{local:{async get(){return structuredClone(data);},async set(v:any){Object.assign(data,structuredClone(v));},async remove(keys:any){for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}},session:{async get(){return structuredClone(sessionData);},async set(v:any){Object.assign(sessionData,structuredClone(v));},async remove(key:string){delete sessionData[key];}}},
+    runtime:{id:'test-extension',getURL:(s:string)=>'chrome-extension://test-extension/'+s,async getContexts(){return offscreenCreated?[{}]:[];},async sendMessage(message:any){clipboardText=message.text;return {ok:clipboardOk};},onMessage:{addListener(fn:any){listener=fn;}},onInstalled:{addListener(fn:any){installed=fn;}}},
+    alarms:{async clear(){},async create(){},onAlarm:{addListener(){}}},tabs:{async create(){throw new Error('unexpected external navigation');},async get(id:number){return {id,windowId:3,index:0,title:'Clicked',url:'https://example.com/clicked',pinned:true};},async query(){return queryTabs||[{id:7,windowId:3,index:0,title:'Clicked',url:'https://example.com/clicked',pinned:true},{id:8,windowId:3,index:1,title:'Other',url:'https://example.com/other',pinned:false}];}},tabGroups:{async get(){return {title:'Group'};}},
+    i18n:{getUILanguage:()=> 'en'},contextMenus:{async removeAll(){contextMenus=[];},create(item:any){contextMenus.push(item);},onClicked:{addListener(fn:any){contextClick=fn;}}},offscreen:{async createDocument(){offscreenCreated=true;}},
+    action:{async openPopup(options:any){if(popupError)throw Error('popup unavailable');openedPopup=options;},async setBadgeBackgroundColor(){},async setBadgeText(){}},windows:{async create(options:any){fallbackWindow=options;}},
   };
   await import('../../background.mjs');
 });
 function send(type:string,body:Record<string,any>={}){return new Promise<any>(resolve=>{listener({type,...body},{id:'test-extension',url:'chrome-extension://test-extension/popup.html'},resolve);});}
 const tabs=[{id:1,title:'Title',url:'https://example.com/a'},{id:2,title:'Duplicate',url:'https://example.com/a'}];
-test('page context menu opens Tab Copier on the selected window', async () => {
+test('page context menu offers direct tab and window copies plus the popup', async () => {
   installed({reason:'install'});
-  assert.deepEqual(contextMenu,{id:'open-tab-copier',title:'Open Tab Copier',contexts:['page']});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.deepEqual(contextMenus.map(menu=>menu.id),['tab-copier-menu','copy-current-tab','copy-current-window','open-tab-copier']);
+  assert.ok(contextMenus.slice(1).every(menu=>menu.parentId==='tab-copier-menu'));
   contextClick({menuItemId:'open-tab-copier'},{id:7,windowId:3});
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.deepEqual(openedPopup,{windowId:3});
+});
+test('context copy writes the clicked tab using the saved format and commits one use', async () => {
+  const original=globalThis.fetch;
+  let backedUp=0;globalThis.fetch=async(_url,options)=>{backedUp=Math.max(backedUp,JSON.parse(String(options?.body)).used);const day=new Date().toISOString().slice(0,10);return Response.json({day,used:backedUp,serverNow:Date.now(),resetAt:Date.parse(day+'T00:00:00Z')+86_400_000});};
+  data={format:'urls',copyQuota:{day:new Date().toISOString().slice(0,10),used:0,leases:[],committed:[]}};
+  try{
+    contextClick({menuItemId:'copy-current-tab'},{id:7,windowId:3});
+    for(let i=0;i<30&&data.copyQuota.used!==1;i++)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal(clipboardText,'https://example.com/clicked');
+    assert.equal(data.copyQuota.used,1);
+    assert.equal(offscreenCreated,true);
+  }finally{globalThis.fetch=original;}
+});
+test('failed context clipboard copy releases the free quota reservation', async () => {
+  const original=globalThis.fetch;
+  let backedUp=0;globalThis.fetch=async(_url,options)=>{backedUp=Math.max(backedUp,JSON.parse(String(options?.body)).used);const day=new Date().toISOString().slice(0,10);return Response.json({day,used:backedUp,serverNow:Date.now(),resetAt:Date.parse(day+'T00:00:00Z')+86_400_000});};
+  data={format:'urls',copyQuota:{day:new Date().toISOString().slice(0,10),used:0,leases:[],committed:[]}};clipboardOk=false;sessionData={};
+  try{
+    contextClick({menuItemId:'copy-current-window'},{id:7,windowId:3});
+    for(let i=0;i<30&&!sessionData.contextCopyError;i++)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal(clipboardText,'https://example.com/clicked\nhttps://example.com/other');
+    assert.equal(data.copyQuota.used,0);
+    assert.equal(data.copyQuota.leases.length,0);
+    assert.equal(sessionData.contextCopyError.code,'CLIPBOARD_WRITE_FAILED');
+  }finally{clipboardOk=true;globalThis.fetch=original;}
+});
+test('window context copy honors pinned exclusion and refuses over 20 tabs without writing', async () => {
+  const original=globalThis.fetch;
+  let backedUp=0;globalThis.fetch=async(_url,options)=>{backedUp=Math.max(backedUp,JSON.parse(String(options?.body)).used);const day=new Date().toISOString().slice(0,10);return Response.json({day,used:backedUp,serverNow:Date.now(),resetAt:Date.parse(day+'T00:00:00Z')+86_400_000});};
+  data={format:'urls',excludePinned:true,copyQuota:{day:new Date().toISOString().slice(0,10),used:0,leases:[],committed:[]}};sessionData={};
+  try{
+    contextClick({menuItemId:'copy-current-window'},{id:7,windowId:3});
+    for(let i=0;i<30&&data.copyQuota.used!==1;i++)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal(clipboardText,'https://example.com/other');
+    clipboardText='';sessionData={};
+    backedUp=0;data={format:'urls',excludePinned:true,copyQuota:{day:new Date().toISOString().slice(0,10),used:0,leases:[],committed:[]}};
+    queryTabs=Array.from({length:21},(_,index)=>({id:index+10,windowId:3,index,title:'Tab '+index,url:'https://example.com/'+index}));
+    contextClick({menuItemId:'copy-current-window'},{id:7,windowId:3});
+    for(let i=0;i<30&&!sessionData.contextCopyError;i++)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.equal(sessionData.contextCopyError.code,'COPY_TAB_LIMIT');
+    assert.equal(clipboardText,'');
+    assert.equal(data.copyQuota.used,0);
+  }finally{queryTabs=undefined;globalThis.fetch=original;}
 });
 test('older Chrome opens a popup window tied to the clicked tab', async () => {
   popupError=true;

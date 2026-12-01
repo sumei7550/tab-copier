@@ -1,11 +1,12 @@
 import { createQuotaClock } from './extension/quota-clock.mjs';
 import { config } from './extension/config.mjs';
-import { defaults, rights, quotaState, reserveCopy, commitCopy, outputModel, requiresPro, effectiveSettings, copyLimitExceeded } from './extension/core.mjs';
+import { defaults, rights, quotaState, reserveCopy, commitCopy, outputModel, requiresPro, effectiveSettings, copyLimitExceeded, orderTabs, usableUrl } from './extension/core.mjs';
 import { verifyEntitlement } from './extension/verify.mjs';
 import { createPurchaseFlow } from './extension/purchase.mjs';
 let queue = Promise.resolve();
 let checkFlight,refreshFlight,restoreFlight;
 let initFlight;
+let offscreenFlight;
 const quotaClock = createQuotaClock();
 let quotaBackupRetryAt = 0;
 const serial = fn => { const run = queue.then(fn); queue = run.catch(() => {}); return run; };
@@ -181,14 +182,63 @@ async function handle(message) {
   }
   throw new Error('UNKNOWN_ACTION');
 }
-chrome.runtime.onInstalled.addListener(details => { chrome.contextMenus.create({id:'open-tab-copier',title:chrome.i18n.getUILanguage().startsWith('zh')?'打开 Tab Copier':'Open Tab Copier',contexts:['page']}); void serial(async () => {
+const contextTitle=(zh,en)=>chrome.i18n.getUILanguage().startsWith('zh')?zh:en;
+async function openContextPopup(tab,error) {
+  if(error)await chrome.storage.session.set({contextCopyError:{...error,tabId:tab.id,at:Date.now()}});
+  else await chrome.storage.session.remove('contextCopyError').catch(()=>{});
+  const fallback=()=>chrome.windows.create({url:chrome.runtime.getURL('popup.html?tabId='+tab.id),type:'popup',width:760,height:640});
+  await (chrome.action.openPopup?chrome.action.openPopup({windowId:tab.windowId}).catch(fallback):fallback());
+}
+async function ensureOffscreen() {
+  if(!offscreenFlight)offscreenFlight=(async()=>{
+    const existing=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[chrome.runtime.getURL('offscreen.html')]});
+    if(!existing.length)await chrome.offscreen.createDocument({url:'offscreen.html',reasons:['CLIPBOARD'],justification:'Copy selected tab links from the browser context menu'});
+  })().finally(()=>{offscreenFlight=undefined;});
+  return offscreenFlight;
+}
+async function copyFromContext(scope,tab) {
+  let prepared,written=false,count=0;
+  try {
+    const current=await state();
+    const settings={...effectiveSettings(current.settings,current.access),scope};
+    const found=scope==='tab'?[await chrome.tabs.get(tab.id)]:await chrome.tabs.query({windowId:tab.windowId});
+    const filtered=orderTabs(found.filter(item=>usableUrl(item.url)&&(scope==='tab'||!settings.excludePinned||!item.pinned)),tab.windowId);
+    count=filtered.length;
+    const groupIds=[...new Set(filtered.map(item=>item.groupId).filter(id=>id!==undefined&&id!==-1))];
+    const groups=new Map(await Promise.all(groupIds.map(async id=>[id,await chrome.tabGroups.get(id)])));
+    const tabs=filtered.map(item=>({id:item.id,title:item.title||'Untitled',url:item.url,windowId:item.windowId,windowTitle:contextTitle('窗口 1','Window 1'),groupId:item.groupId,groupTitle:groups.get(item.groupId)?.title||contextTitle('未命名标签组','Unnamed group')}));
+    prepared=await serial(()=>handle({type:'prepareCopy',tabs,scope,outputSettings:settings}));
+    await ensureOffscreen();
+    const result=await chrome.runtime.sendMessage({type:'writeContextClipboard',text:prepared.text});
+    if(!result?.ok)throw new Error('CLIPBOARD_WRITE_FAILED');
+    written=true;
+    if(prepared.limited)await serial(()=>handle({type:'commitCopy',operation:prepared.operation}));
+    await chrome.storage.session.remove('contextCopyError').catch(()=>{});
+    if(chrome.action.setBadgeText)try{
+      await chrome.action.setBadgeBackgroundColor({color:'#188038',tabId:tab.id});
+      await chrome.action.setBadgeText({text:'✓',tabId:tab.id});
+      setTimeout(()=>{void chrome.action.setBadgeText({text:'',tabId:tab.id}).catch(()=>{});},3000);
+    }catch{/* Clipboard and quota commit already succeeded. */}
+  } catch(error) {
+    if(prepared?.limited&&!written)await serial(()=>handle({type:'releaseCopy',operation:prepared.operation})).catch(()=>{});
+    await openContextPopup(tab,{code:written?'COPY_UNRECORDED':error.message,count,scope}).catch(()=>{});
+  }
+}
+chrome.runtime.onInstalled.addListener(details => { void (async()=>{
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({id:'tab-copier-menu',title:'Tab Copier',contexts:['page']});
+  chrome.contextMenus.create({id:'copy-current-tab',parentId:'tab-copier-menu',title:contextTitle('复制当前标签页','Copy current tab'),contexts:['page']});
+  chrome.contextMenus.create({id:'copy-current-window',parentId:'tab-copier-menu',title:contextTitle('复制当前窗口的标签页','Copy current window tabs'),contexts:['page']});
+  chrome.contextMenus.create({id:'open-tab-copier',parentId:'tab-copier-menu',title:contextTitle('打开 Tab Copier…','Open Tab Copier…'),contexts:['page']});
+})().catch(()=>{}); void serial(async () => {
   if (details.reason === 'update' && /^1\.[012]\./.test(details.previousVersion || '') && config.preserveOriginalOnUpgrade) await chrome.storage.local.set({ legacyOriginal: true });
   await initialize();
 }); });
 chrome.contextMenus.onClicked.addListener((info,tab)=>{
-  if(info.menuItemId!=='open-tab-copier'||!tab?.id)return;
-  const fallback=()=>chrome.windows.create({url:chrome.runtime.getURL('popup.html?tabId='+tab.id),type:'popup',width:760,height:640});
-  void (chrome.action.openPopup?chrome.action.openPopup({windowId:tab.windowId}).catch(fallback):fallback()).catch(()=>{});
+  if(!tab?.id)return;
+  if(info.menuItemId==='open-tab-copier')void openContextPopup(tab).catch(()=>{});
+  else if(info.menuItemId==='copy-current-tab')void copyFromContext('tab',tab);
+  else if(info.menuItemId==='copy-current-window')void copyFromContext('window',tab);
 });
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(''))) return false;

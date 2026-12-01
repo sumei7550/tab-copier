@@ -8,7 +8,7 @@ if(origin.protocol!=='https:'&&!(origin.protocol==='http:'&&['localhost','127.0.
 let publicKey='';if(arg('--public-key'))publicKey=await readFile(resolve(arg('--public-key')),'utf8');
 const out=resolve(root,'build','extension-sandbox');await mkdir(out,{recursive:true});
 // Explicit allowlist prevents copying website dependencies, credentials, docs or private keys.
-for(const file of ['popup.html','popup.js','popup.css','options.html','options.js','options.css','background.mjs','analytics.js','i18n.js','icons','_locales'])await cp(resolve(root,file),resolve(out,file),{recursive:true});
+for(const file of ['popup.html','popup.js','popup.css','options.html','options.js','options.css','offscreen.html','offscreen.js','background.mjs','analytics.js','i18n.js','icons','_locales'])await cp(resolve(root,file),resolve(out,file),{recursive:true});
 await mkdir(resolve(out,'extension'),{recursive:true});
 for(const file of ['client.mjs','core.mjs','labels.mjs','purchase.mjs','payment-errors.mjs','verify.mjs','watch-state.mjs','quota-clock.mjs'])await cp(resolve(root,'extension',file),resolve(out,'extension',file));
 // Older builds copied this redundant PEM; Chrome warns about key files in extensions.
