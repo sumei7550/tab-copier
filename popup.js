@@ -133,7 +133,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncChoices();
   }
   function showTabLimit(){
-    dialogs.upgrade();$('proContext').textContent=label('tabLimit',freeCopyLimit,model().items.length);$('proClose').textContent=label('adjustSelection');
+    dialogs.upgrade();$('proContext').textContent=label('tabLimit',freeCopyLimit,model().items.length);
     track('Copy Limit Reached',{selected_count:model().items.length,limit:freeCopyLimit});
   }
   function showCopyUpgrade(){
