@@ -123,22 +123,11 @@ export default function Pricing() {
 
   return (
     <div className="checkout-pricing">
-      <div className="checkout-hero">
-        <header className="checkout-intro">
-          <p className="checkout-eyebrow">TAB COPIER PRO</p>
-          <h1>Get More Done with Tab Copier Pro</h1>
-          <p>Choose the plan that fits your workflow. Unlock unlimited copying and powerful tab management features.</p>
-        </header>
-        <section className="checkout-free" aria-labelledby="free-plan-title">
-          <p className="checkout-free-label">YOUR STARTING POINT</p>
-          <h2 id="free-plan-title">Currently on the Free plan?</h2>
-          <div className="checkout-free-limits">
-            <p><strong>3</strong><span>copies per day</span></p>
-            <p><strong>20</strong><span>tabs per copy</span></p>
-          </div>
-          <p className="checkout-free-upgrade">Upgrade to Pro for unlimited copying and advanced features.</p>
-        </section>
-      </div>
+      <header className="checkout-intro">
+        <p className="checkout-eyebrow">TAB COPIER PRO</p>
+        <h1>Get More Done with Tab Copier Pro</h1>
+        <p>Unlimited copying and advanced tab tools. Choose the access period that fits your workflow.</p>
+      </header>
 
       {!session && <p className={sessionError.startsWith('To buy a plan') ? 'checkout-session-guidance' : sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
         {sessionError || 'Preparing your checkout...'}
@@ -204,7 +193,7 @@ export default function Pricing() {
       <section className="checkout-comparison" aria-labelledby="comparison-title">
         <div className="checkout-section-heading">
           <h2 id="comparison-title">Free vs Pro</h2>
-          <p>See what changes when you upgrade.</p>
+          <p>Free includes 3 copies a day with up to 20 tabs each. See what changes with Pro.</p>
         </div>
         <div className="checkout-comparison-scroll">
           <table>
