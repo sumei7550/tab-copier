@@ -10,6 +10,8 @@ const copy = {
   pending: { title: 'Payment Processing', detail: "We're waiting for payment confirmation.", tone: 'waiting' },
   paid: { title: 'Payment Successful', detail: 'Your purchase is confirmed.', tone: 'success' },
   review: { title: 'Payment Needs Review', detail: 'Contact support to verify your order and activate Pro. Please don’t pay again.', tone: 'attention' },
+  trial_email_used: {title:'3-Day Pass Already Used',detail:'This purchase email has already used the 3-Day Pass. This checkout was stopped. Choose another plan; if PayPal shows a completed payment, contact support.',tone:'attention'},
+  trial_email_pending: {title:'Another Order Is Still Open',detail:'This purchase email has an unfinished 3-Day Pass order. Continue or cancel that order first. If PayPal shows a completed payment, contact support.',tone:'attention'},
   refunded: { title: 'Payment Refunded', detail: 'Check PayPal for refund details, or contact support for help.', tone: 'attention' },
   reversed: { title: 'Payment Reversed', detail: 'Check PayPal for transaction details, or contact support for help.', tone: 'attention' },
   left: { title: 'Payment Cancelled', detail: 'You left PayPal before completing your payment.', tone: 'attention' },
@@ -100,8 +102,9 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
           default:
             setStatus('pending');
         }
-      } catch {
+      } catch(error) {
         if (controller.signal.aborted) return;
+        if(error instanceof Error&&['TRIAL_EMAIL_USED','TRIAL_EMAIL_PENDING'].includes(error.message)){setStatus(error.message==='TRIAL_EMAIL_USED'?'trial_email_used':'trial_email_pending');return;}
         if (view === 'return' && boundOrder) location.replace(paymentResultPath('created', boundOrder));
         else setStatus('unavailable');
       }
@@ -135,7 +138,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
       )}
       {status === 'pending' && orderId && <button className="payment-receipt-retry"
         onClick={() => location.assign(orderPath('/payment/return', orderId))}>Check Payment Status</button>}
-      {['left', 'cancelled', 'expired', 'failed', 'unavailable'].includes(status) && (
+      {['left', 'cancelled', 'expired', 'failed', 'unavailable','trial_email_used','trial_email_pending'].includes(status) && (
         <div className="payment-receipt-actions">
           <a href="/pricing">View Plans</a>
           {canResume && orderId && <a href={orderPath('/checkout/resume', orderId)}>Continue Previous Order</a>}

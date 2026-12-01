@@ -19,7 +19,7 @@ export async function pollPayment({request,signal,onRetry,attempts=12,delay=5000
       if(terminalPaymentStates.has(result.status))return result;
     }catch(e){
       signal.throwIfAborted();
-      if(e instanceof Error&&['UNAUTHORIZED','ORDER_NOT_FOUND','NOT_SANDBOX'].includes(e.message))throw e;
+      if(e instanceof Error&&['UNAUTHORIZED','ORDER_NOT_FOUND','NOT_SANDBOX','TRIAL_EMAIL_USED','TRIAL_EMAIL_PENDING'].includes(e.message))throw e;
       if(attempt===attempts-1)throw e;
     }
     if(attempt<attempts-1){onRetry();await sleep(delay,signal);}

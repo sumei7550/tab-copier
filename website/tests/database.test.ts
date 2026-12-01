@@ -10,7 +10,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
@@ -75,10 +75,40 @@ test('unpaid orders and incorrect private purchase credentials cannot activate',
   await assert.rejects(call('activate_purchase', [s.purchase, 'wrong', s.installation, s.refresh]), /UNAUTHORIZED/);
   await assert.rejects(call('activate_purchase', [s.purchase, s.poll, randomUUID(), s.refresh]), /UNAUTHORIZED/);
 });
-test('repeated trial from the same verified payer goes to review without entitlement', async () => {
+test('same PayPal payer can buy trials with different purchase emails, including absent payer IDs', async () => {
   const payer = randomUUID(), a = await seed('trial', payer), b = await seed('trial', payer);
-  assert.equal((await paid(a)).status, 'paid'); assert.equal((await paid(b)).status, 'review');
-  await assert.rejects(activate(b), /NOT_PAID/);
+  await db.query('update orders set purchase_email=$2 where id=$1',[a.order.id,'a-'+randomUUID()+'@example.com']);
+  await db.query('update orders set purchase_email=$2 where id=$1',[b.order.id,'b-'+randomUUID()+'@example.com']);
+  assert.equal((await paid(a)).status, 'paid'); assert.equal((await paid(b)).status, 'paid');
+  await activate(b);
+  const c=await seed('trial');assert.equal((await call('record_capture',[c.order.id,c.capture,null])).status,'paid');
+});
+
+test('trial email is limited before payment, while abandoned reservations can be reused',async()=>{
+  async function start(){
+    const purchase=randomUUID(),website=randomUUID();
+    await db.query('insert into purchase_sessions(id,installation_id,poll_hash,ticket_hash,website_hash,ticket_used_at) values($1,$2,$3,$4,$5,now())',[purchase,randomUUID(),randomUUID(),randomUUID(),website]);
+    return {purchase,website};
+  }
+  const email=randomUUID()+'@example.com',a=await start(),b=await start();
+  const args=(s:{purchase:string;website:string},contact=email)=>[s.purchase,s.website,'trial',99,contact];
+  const first=await call('reserve_order',args(a));
+  assert.equal((await call('reserve_order',args(a))).id,first.id);
+  await assert.rejects(call('reserve_order',args(b,email.toUpperCase())),/TRIAL_EMAIL_PENDING/);
+  await db.query("update orders set closed_at=now(),close_reason='cancelled' where id=$1",[first.id]);
+  const next=await call('reserve_order',args(b));
+  await call('record_capture',[next.id,'CAP'+randomUUID(),'same-payer']);
+  const c=await start();await assert.rejects(call('reserve_order',args(c)),/TRIAL_EMAIL_USED/);
+  const other=await start();assert.equal((await call('reserve_order',args(other,'new-'+email))).status,'created');
+  await db.exec('set role anon');try{await assert.rejects(db.query('select * from trial_purchase_emails'),/permission denied/);}finally{await db.exec('reset role');}
+});
+
+test('late confirmed payments still activate rather than being rejected after capture',async()=>{
+  const a=await seed('trial'),b=await seed('trial'),email=randomUUID()+'@example.com';
+  await db.query('update orders set purchase_email=$1 where id in ($2,$3)',[email,a.order.id,b.order.id]);
+  assert.equal((await paid(a)).status,'paid');
+  await assert.rejects(call('claim_checkout_capture',[b.order.id,b.provider]),/TRIAL_EMAIL_USED/);
+  assert.equal((await paid(b)).status,'paid');await activate(b);
 });
 test('refund revokes existing credentials and late success cannot restore them', async () => {
   const s = await seed(); await paid(s); await activate(s);
@@ -143,9 +173,10 @@ test('checkout stores contact email atomically and retries cannot replace the or
 
 test('checkout keeps a fixed ten-minute deadline and only replaces a confirmed closed order', async () => {
   const s = await seed();
+  const email='checkout-'+randomUUID()+'@example.com';
   const close = (reason: string) => call('close_checkout_order', [s.order.id, s.provider, reason, false]);
   const reserve = (expected: string | null, plan = 'month', amount = 499) =>
-    call('reserve_checkout_order', [s.purchase, s.website, plan, amount, 'buyer@example.com', expected]);
+    call('reserve_checkout_order', [s.purchase, s.website, plan, amount, email, expected]);
 
   assert.equal(Date.parse(s.order.checkout_expires_at) - Date.parse(s.order.created_at), 600_000);
   assert.equal((await reserve(s.order.id)).checkout_expires_at, s.order.checkout_expires_at);

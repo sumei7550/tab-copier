@@ -25,6 +25,8 @@ export const POST = route(async req => {
   if (provider?.id !== order.provider_order_id || !['APPROVED','COMPLETED'].includes(provider.status)) {
     throw new ApiError('PAYMENT_NOT_APPROVED', 409);
   }
+  // Completed money movement is reconciled, not rejected by a new eligibility rule.
+  if(provider.status==='COMPLETED')return settle(order.provider_order_id);
   const claimed = await rpc('claim_checkout_capture', { p_order: order.id, p_provider: order.provider_order_id });
   if (!claimed) {
     // The order may have settled or closed while PayPal was being consulted.

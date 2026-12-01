@@ -1,6 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {pollPayment} from '../src/lib/payment-poll.ts';
+test('trial email eligibility failures stop immediately before capture instead of polling indefinitely',async()=>{
+  for(const code of ['TRIAL_EMAIL_USED','TRIAL_EMAIL_PENDING']){
+    let calls=0;
+    await assert.rejects(pollPayment({signal:new AbortController().signal,onRetry:()=>{throw Error('must not retry');},request:async()=>{calls++;throw Error(code);}}),new RegExp(code));assert.equal(calls,1);
+  }
+});
 
 test('return page automatically retries transient failures and delayed settlement until paid',async()=>{
   let calls=0,retries=0;const controller=new AbortController();

@@ -11,5 +11,5 @@ export function price(plan: Plan) { return (plans[plan].cents / 100).toFixed(2);
 export function planAccess(plan: Plan) {
   const hours = plans[plan].hours;
   if (hours === null) return 'Unlimited access to Pro features.';
-  return plan === 'trial' ? `Access for ${hours} hours after activation.` : `Access for ${hours / 24} days after activation.`;
+  return plan === 'trial' ? `Access for ${hours} hours after activation. One 3-Day Pass per purchase email.` : `Access for ${hours / 24} days after activation.`;
 }

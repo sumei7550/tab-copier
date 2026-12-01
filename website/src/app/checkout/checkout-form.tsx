@@ -84,6 +84,10 @@ export default function CheckoutForm({ resumeEntry = false }: { resumeEntry?: bo
       }
       if (result.error === 'INVALID_PURCHASE_EMAIL') {
         setError('Enter a valid purchase email.');
+      } else if(result.error==='TRIAL_EMAIL_USED'){
+        setError('This purchase email has already used the 3-Day Pass. Choose another plan, or use a different purchase email. No new payment has been taken.');
+      } else if(result.error==='TRIAL_EMAIL_PENDING'){
+        setError('This email has an unfinished 3-Day Pass order. Continue or cancel that order before starting another. No new payment has been taken.');
       } else if (result.error === 'UNAUTHORIZED' || result.error === 'EXPIRED') {
         setError('Your checkout session ended. Open Tab Copier in Chrome and select Upgrade to Pro to try again.');
       } else if (result.error === 'PAYMENT_REQUIRES_REVIEW') {
