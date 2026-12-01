@@ -1,3 +1,4 @@
+import { bindQuotaCountdown } from './extension/quota-clock.mjs';
 import { effectiveSettings, outputModel, usableUrl, requiresPro, groupTabs, orderTabs } from './extension/core.mjs';
 import { label } from './extension/labels.mjs';
 import { send, bindDialogs } from './extension/client.mjs';
@@ -52,13 +53,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('filterInput').placeholder=t('filterTabs');$('filterInput').setAttribute('aria-label',t('filterTabs'));$('previewHeading').textContent=t('preview');$('refreshPreviewBtn').textContent=t('refreshPreview');$('settingsLink').textContent=t('settings');
     $('upgradeBtn').textContent=label('upgrade');$('contactBtn').textContent=label('contact');
   }
+  const updateQuotaCountdown=bindQuotaCountdown($('quotaResetLabel'),sync,chrome.i18n.getUILanguage().startsWith('zh'));
   async function sync(){
     state=await send('state');settings={...effectiveSettings(state.settings,state.access),...previewOverrides};
     dialogs.update(state);
     if(settings.scope==='group'&&anchor?.groupId===-1)settings.scope='window';
     $('scopeSelect').value=settings.scope;$('formatSelect').value=settings.format;$('markdownStyleSelect').value=settings.markdownStyle;
     $('dedupToggle').checked=settings.removeDuplicates;$('includeGroupName').checked=settings.includeGroupName;
-    $('quotaLabel').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining);
+    $('quotaLabel').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining);updateQuotaCountdown(state);
     if(state.networkIssue)toast(label('serviceError'),true);
   }
   async function loadTabs(){

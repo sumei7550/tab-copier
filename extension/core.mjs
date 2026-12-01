@@ -59,7 +59,6 @@ export function outputModel(tabs, settings, access, groupName = '') {
   else if (group && items.length) text = heading(group) + '\n' + text;
   return { text, items, sections, removed: selected.length - items.length, group, settings: s };
 }
-export function localDay(now = Date.now()) { const d = new Date(now); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 export function quotaState(old, day, now) {
   const q = !old || day > old.day ? { day, used: 0, leases: [], committed: [] } : { ...old, leases: [...(old.leases || [])], committed: [...(old.committed || [])] };
   q.leases = q.leases.filter(l => l.until > now);

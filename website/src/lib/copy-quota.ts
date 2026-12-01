@@ -3,6 +3,16 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 const hour = 3_600_000;
 type CopyQuota = { day: string; used: number; expiresAt: number };
 
+export function utcQuotaWindow(now: number) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  return { day, serverNow: now, resetAt: Date.parse(day + 'T00:00:00Z') + 24 * hour };
+}
+
+export function mergeDailyQuota(incoming: {day: string; used: number}, saved: CopyQuota | null, now: number) {
+  const window = utcQuotaWindow(now);
+  return { ...window, used: Math.max(incoming.day === window.day || incoming.day === 'pending' ? incoming.used : 0, saved?.day === window.day ? saved.used : 0) };
+}
+
 export function validCopyQuota(value: unknown, now: number): value is CopyQuota {
   if (!value || typeof value !== 'object') return false;
   const { day, used, expiresAt } = value as Partial<CopyQuota>;
@@ -10,8 +20,8 @@ export function validCopyQuota(value: unknown, now: number): value is CopyQuota 
   if (typeof used !== 'number' || !Number.isInteger(used) || used < 0 || used > 3) return false;
   if (typeof expiresAt !== 'number' || !Number.isSafeInteger(expiresAt) || expiresAt <= now || expiresAt > now + 26 * hour) return false;
   const utcMidnight = Date.parse(day + 'T00:00:00.000Z');
-  return Number.isFinite(utcMidnight) && new Date(utcMidnight).toISOString().startsWith(day) &&
-    Math.abs(utcMidnight + 24 * hour - expiresAt) <= 14 * hour;
+  return Number.isFinite(utcMidnight) && day === utcQuotaWindow(now).day &&
+    expiresAt === utcMidnight + 24 * hour;
 }
 
 function signature(payload: string, secret: string) {

@@ -17,9 +17,10 @@ test('validated site backup restores the local count after reinstall', async () 
   globalThis.fetch = async (url, options) => {
     assert.match(String(url), /\/api\/copy-quota$/);
     assert.equal(options?.credentials, 'include');
-    const { day, used } = JSON.parse(String(options?.body));
+    const { used } = JSON.parse(String(options?.body));
+    const serverNow=Date.now(),day=new Date(serverNow).toISOString().slice(0,10),resetAt=Date.parse(day+'T00:00:00Z')+86_400_000;
     saved = Math.max(used, saved);
-    return Response.json({ day, used: saved });
+    return Response.json({ day, used: saved, serverNow, resetAt });
   };
   data = {};
   try {
@@ -81,4 +82,35 @@ test('slow payment polling never blocks cached state or local copy actions',asyn
     const copy=await send('prepareCopy',{tabs,scope:'window'});assert.equal(copy.ok,true);
     await send('releaseCopy',{operation:copy.result.operation});
   }finally{finish?.();await new Promise(resolve=>setTimeout(resolve,0));globalThis.fetch=original;}
+});
+
+test('worker resets only on server UTC rollover and preserves remaining allowance offline',async()=>{
+  const originalFetch=globalThis.fetch, originalPerformance=globalThis.performance, originalNow=Date.now;
+  let elapsed=1_000_000_000, serverNow=Date.parse('2026-12-01T23:59:59Z'),offline=false;
+  Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>elapsed}});
+  globalThis.fetch=async()=>{
+    if(offline)throw Error('offline');
+    const day=new Date(serverNow).toISOString().slice(0,10);
+    return Response.json({day,used:day===data.copyQuota?.day?data.copyQuota.used:0,serverNow,resetAt:Date.parse(day+'T00:00:00Z')+86_400_000});
+  };
+  data={copyQuota:{day:'2026-12-01',used:3,leases:[],committed:[]}};
+  try{
+    assert.equal((await send('state')).result.remaining,0);
+    Date.now=()=>Date.parse('2035-01-01T00:00:00Z');
+    assert.equal((await send('state')).result.remaining,0,'changing computer date cannot reset allowance');
+    elapsed+=1100;serverNow+=1100;
+    assert.equal((await send('state')).result.remaining,3);
+    assert.equal(data.copyQuota.day,'2026-12-02');
+    data.copyQuota.used=2;data.copyQuotaBackup.used=2;
+    offline=true;elapsed+=86_400_000;
+    const result=await send('state');
+    assert.equal(result.result.remaining,1);
+    assert.equal(result.result.quotaResetInMs,null);
+    const prepared=await send('prepareCopy',{tabs});assert.equal(prepared.ok,true);
+    await send('commitCopy',{operation:prepared.result.operation});
+    assert.equal((await send('prepareCopy',{tabs})).error,'QUOTA_EXHAUSTED');
+  }finally{
+    globalThis.fetch=originalFetch;Date.now=originalNow;
+    Object.defineProperty(globalThis,'performance',{configurable:true,value:originalPerformance});
+  }
 });

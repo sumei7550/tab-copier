@@ -26,6 +26,17 @@ const request=(path,method='GET',cookie='',data,requestOrigin=origin)=>fetch(ori
 try{
   let up=false;for(let i=0;i<80;i++){try{const r=await fetch(origin+'/admin/recovery');if(r.ok){up=true;break;}}catch{}await new Promise(resolve=>setTimeout(resolve,100));}
   assert.ok(up,'Next.js start failed: '+log.slice(-1500));
+  const quotaResponse=await request('/api/copy-quota','POST','',{day:'pending',used:3,expiresAt:1});
+  assert.equal(quotaResponse.status,200);
+  const quota=await quotaResponse.json();
+  assert.equal(quota.day,new Date(quota.serverNow).toISOString().slice(0,10));
+  assert.equal(quota.resetAt,Date.parse(quota.day+'T00:00:00Z')+86_400_000);
+  assert.equal(quota.used,3);
+  const quotaCookie=quotaResponse.headers.get('set-cookie');assert.match(quotaCookie,/HttpOnly/i);
+  assert.match(quotaCookie,/SameSite=strict/i);assert.match(quotaCookie,/Path=\/api\/copy-quota/i);
+  assert.equal((await (await request('/api/copy-quota','POST',quotaCookie.split(';')[0],{day:'2099-01-01',used:0})).json()).used,3);
+  assert.equal((await request('/api/copy-quota','POST','',{day:'pending',used:4})).status,400);
+  console.log('Quota HTTP smoke passed: server UTC window, client expiry ignored, signed backup restores count, invalid count rejected.');
   let r=await request('/api/admin/session');assert.equal(r.status,401);
   const before=databaseCalls;
   for(const path of ['/api/admin/recovery/preview','/api/admin/recovery/issue','/api/admin/paypal/probe']){r=await request(path,'POST','',{});assert.equal(r.status,401);}
