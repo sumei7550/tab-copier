@@ -1,16 +1,32 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
-let data:Record<string,any>={},listener:any,installed:any;
+let data:Record<string,any>={},listener:any,installed:any,contextClick:any,contextMenu:any,openedPopup:any,fallbackWindow:any,popupError=false;
 before(async()=>{
   (globalThis as any).chrome={
     storage:{local:{async get(){return structuredClone(data);},async set(v:any){Object.assign(data,structuredClone(v));},async remove(keys:any){for(const k of Array.isArray(keys)?keys:[keys])delete data[k];}}},
     runtime:{id:'test-extension',getURL:(s:string)=>'chrome-extension://test-extension/'+s,onMessage:{addListener(fn:any){listener=fn;}},onInstalled:{addListener(fn:any){installed=fn;}}},
     alarms:{async clear(){},async create(){},onAlarm:{addListener(){}}},tabs:{async create(){throw new Error('unexpected external navigation');}},
+    i18n:{getUILanguage:()=> 'en'},contextMenus:{create(item:any){contextMenu=item;},onClicked:{addListener(fn:any){contextClick=fn;}}},
+    action:{async openPopup(options:any){if(popupError)throw Error('popup unavailable');openedPopup=options;}},windows:{async create(options:any){fallbackWindow=options;}},
   };
   await import('../../background.mjs');
 });
 function send(type:string,body:Record<string,any>={}){return new Promise<any>(resolve=>{listener({type,...body},{id:'test-extension',url:'chrome-extension://test-extension/popup.html'},resolve);});}
 const tabs=[{id:1,title:'Title',url:'https://example.com/a'},{id:2,title:'Duplicate',url:'https://example.com/a'}];
+test('page context menu opens Tab Copier on the selected window', async () => {
+  installed({reason:'install'});
+  assert.deepEqual(contextMenu,{id:'open-tab-copier',title:'Open Tab Copier',contexts:['page']});
+  contextClick({menuItemId:'open-tab-copier'},{id:7,windowId:3});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.deepEqual(openedPopup,{windowId:3});
+});
+test('older Chrome opens a popup window tied to the clicked tab', async () => {
+  popupError=true;
+  contextClick({menuItemId:'open-tab-copier'},{id:7,windowId:3});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.deepEqual(fallbackWindow,{url:'chrome-extension://test-extension/popup.html?tabId=7',type:'popup',width:760,height:640});
+  popupError=false;
+});
 test('validated site backup restores the local count after reinstall', async () => {
   const original = globalThis.fetch;
   let saved = 0;

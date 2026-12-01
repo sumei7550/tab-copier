@@ -181,10 +181,15 @@ async function handle(message) {
   }
   throw new Error('UNKNOWN_ACTION');
 }
-chrome.runtime.onInstalled.addListener(details => { void serial(async () => {
+chrome.runtime.onInstalled.addListener(details => { chrome.contextMenus.create({id:'open-tab-copier',title:chrome.i18n.getUILanguage().startsWith('zh')?'打开 Tab Copier':'Open Tab Copier',contexts:['page']}); void serial(async () => {
   if (details.reason === 'update' && /^1\.[012]\./.test(details.previousVersion || '') && config.preserveOriginalOnUpgrade) await chrome.storage.local.set({ legacyOriginal: true });
   await initialize();
 }); });
+chrome.contextMenus.onClicked.addListener((info,tab)=>{
+  if(info.menuItemId!=='open-tab-copier'||!tab?.id)return;
+  const fallback=()=>chrome.windows.create({url:chrome.runtime.getURL('popup.html?tabId='+tab.id),type:'popup',width:760,height:640});
+  void (chrome.action.openPopup?chrome.action.openPopup({windowId:tab.windowId}).catch(fallback):fallback()).catch(()=>{});
+});
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(''))) return false;
   const localCritical=['prepareCopy','commitCopy','releaseCopy'];

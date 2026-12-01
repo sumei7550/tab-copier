@@ -14,7 +14,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const zh=chrome.i18n.getUILanguage().startsWith('zh');
     return ({preserve:zh?'保留标签组结构':'Preserve tab groups',ungrouped:zh?'未分组':'Ungrouped',unnamed:zh?'未命名标签组':'Unnamed group',window:zh?'窗口':'Window',urls:zh?'仅 URL 格式不包含组名。':'URL-only output does not include group names.'})[key];
   };
-  const toast=(text,error=false)=>{$('toast').textContent=text;$('toast').style.color=error?'#a43a24':'#188038';$('toast').classList.remove('hidden');};
+  let toastTimer;
+  const clearToast=()=>{clearTimeout(toastTimer);$('toast').textContent='';$('toast').classList.add('hidden');};
+  const toast=(text,error=false)=>{clearTimeout(toastTimer);$('toast').textContent=text;$('toast').style.color=error?'#a43a24':'#188038';$('toast').classList.remove('hidden');toastTimer=setTimeout(clearToast,5000);};
   const dialogs=bindDialogs(async()=>{await sync();render();});
   // Native radios provide keyboard navigation; existing selects retain the shared
   // settings/change handlers so every choice still passes the same Pro gates.
@@ -160,9 +162,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     settings={...settings,...values};render();
     if(Object.keys(persist).length)await chrome.storage.local.set(persist);
   }
-  try{[anchor]=await chrome.tabs.query({active:true,currentWindow:true});if(!anchor)throw new Error('NO_ACTIVE_TAB');setLabels();try{const userSettings=await chrome.action.getUserSettings();if(!userSettings.isOnToolbar){$('pinHint').hidden=false;$('pinHint').textContent=chrome.i18n.getUILanguage().startsWith('zh')?'点击 Chrome 拼图图标，找到 Tab Copier 并点击固定。':'Open Chrome’s extensions menu and pin Tab Copier for easy access.';}}catch{}await sync();await loadTabs();track('Popup Opened',{scope:settings.scope,format:settings.format});}
+  try{const tabId=new URLSearchParams(location.search).get('tabId');[anchor]=tabId&&/^\d+$/.test(tabId)?[await chrome.tabs.get(Number(tabId))]:await chrome.tabs.query({active:true,currentWindow:true});if(!anchor)throw new Error('NO_ACTIVE_TAB');setLabels();try{const userSettings=await chrome.action.getUserSettings();if(!userSettings.isOnToolbar){$('pinHint').hidden=false;$('pinHint').textContent=chrome.i18n.getUILanguage().startsWith('zh')?'点击 Chrome 拼图图标，找到 Tab Copier 并点击固定。':'Open Chrome’s extensions menu and pin Tab Copier for easy access.';}}catch{}await sync();await loadTabs();track('Popup Opened',{scope:settings.scope,format:settings.format});}
   catch{toast(label('serviceError'),true);$('copyBtn').disabled=true;return;}
-  $('scopeSelect').onchange=async()=>{const scope=$('scopeSelect').value;if(scope==='group'&&anchor.groupId===-1){$('scopeSelect').value=settings.scope;toast(label('noGroup'),true);return;}try{await save({scope});await loadTabs();track('Window Scope Changed',{scope});}catch{toast(label('serviceError'),true);}};
+  $('scopeSelect').onchange=async()=>{const scope=$('scopeSelect').value;if(scope==='group'&&anchor.groupId===-1){$('scopeSelect').value=settings.scope;toast(label('noGroup'),true);return;}clearToast();try{await save({scope});await loadTabs();track('Window Scope Changed',{scope});}catch{toast(label('serviceError'),true);}};
   $('formatSelect').onchange=async()=>{await save({format:$('formatSelect').value});track('Format Changed',{format:settings.format});};
   $('markdownStyleSelect').onchange=async()=>{const value=$('markdownStyleSelect').value;await save({markdownStyle:value});track('Markdown Style Changed',{markdown_style:value});};
   $('dedupToggle').onchange=async()=>{const enabled=$('dedupToggle').checked;await save({removeDuplicates:enabled});track('Deduplication Changed',{enabled});};
