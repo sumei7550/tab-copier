@@ -21,7 +21,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     assert.equal(get('plansBtn').textContent,'See Plans');
     assert.equal(get('proClose').textContent,'Continue with Free');
     assert.equal(get('mailBtn').textContent,'Contact Us');
-    assert.equal(get('recoveryContact').textContent,'Contact Us');
+    assert.equal(get('recoveryContact').textContent,'Contact support');
     assert.equal(get('proDescription').textContent,'Unlock unlimited copies with no tab count limit, tab group support, duplicate URL removal, and advanced Markdown formatting.');
     const restore=created.find(node=>node.textContent==='Already purchased? Restore purchase');
     const pending=restore.onclick();
@@ -49,17 +49,14 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.equal(updates,0);assert.equal(get('supportDialog').open,false);
       assert.equal(get('recoveryDialog').open,true);
       assert.equal(notice.hidden,true,'result dialog replaces background status');
-      assert.equal(get('recoveryStatus').textContent,'','no repeated steps or submitted-request claim');
-      assert.equal(get('recoveryMailOptions').hidden,outcome!=='contact');
-      assert.equal(get('recoveryContact').hidden,outcome==='contact');
-      assert.equal(get('recoveryPrimary').textContent,outcome==='contact'?'Contact support instead':'Retry');
+      assert.equal(get('recoveryPrimary').textContent,'Retry');
+      assert.equal(get('recoveryPrimary').hidden,outcome==='contact');
+      assert.equal(get('recoveryHelpText').textContent,outcome==='contact'?"Can't use this email?":'Still need help?');
       assert.equal(get('recoveryEmailOptions').hidden,outcome!=='contact');
       const titles:Record<string,string>={contact:'Restore with your purchase email',network:"Couldn't Connect",verification:"Couldn't Verify Your Purchase",service:"Couldn't Restore Your Purchase",unexpected:"Couldn't Restore Your Purchase"};
       assert.equal(get('recoveryTitle').textContent,titles[outcome]);
       if(outcome==='contact'){
         assert.equal(get('recoveryIntro').textContent,"Enter the email you used at checkout. We'll check for an eligible purchase and email a confirmation link if one is found. Open it, then reopen Tab Copier to finish restoring Pro.");
-        assert.equal(get('recoveryFallbackHint').textContent,'Email app not opening?');
-        assert.equal(get('recoveryCopyTemplate').textContent,'Copy email template');
         get('recoveryEmail').value='buyer@example.com';
         const emailRequest=get('recoverySendEmail').onclick();
         await Promise.resolve();await Promise.resolve();
@@ -72,13 +69,16 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         assert.ok(get('recoveryEmailStatus').textContent.startsWith('Recovery link sent.'));
         assert.equal(get('recoveryEmailStatus').classList.contains('is-error'),false);
         assert.equal(get('recoveryEmail').value,'buyer@example.com','keep the address visible so the user can check for typos');
-        await get('recoveryPrimary').onclick();
+        get('recoveryContact').onclick();
+        assert.equal(get('recoveryDialog').open,false);
+        assert.equal(get('supportDialog').open,true);
+        await get('mailBtn').onclick();
         assert.equal(new URL(mailUrl).pathname,'sumei7550@outlook.com');
         assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Purchase Recovery');
-        await get('recoveryCopyTemplate').onclick();
+        await get('copyTemplateBtn').onclick();
         assert.ok(copied.startsWith('To: sumei7550@outlook.com\nSubject: Tab Copier Purchase Recovery\n\n'));
         assert.ok(copied.includes('Reference: TC-test-install'));assert.ok(copied.includes('Purchase contact email:'));
-        assert.ok(get('recoveryStatus').textContent.startsWith('Email template copied.'));
+        assert.ok(get('supportStatus').textContent.startsWith('Email template copied.'));
         dialogs.contact();
         await get('copyTemplateBtn').onclick();
         assert.ok(copied.startsWith('To: sumei7550@outlook.com\nSubject: Tab Copier Support\n\n'));
@@ -86,15 +86,13 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         assert.ok(get('supportStatus').textContent.startsWith('Copied!'));
         (globalThis as any).navigator.clipboard.writeText=async()=>{throw Error('denied');};
         await get('copyTemplateBtn').onclick();assert.ok(get('supportStatus').textContent.includes('try again'));
-        await get('recoveryCopyTemplate').onclick();
-        assert.ok(get('recoveryStatus').textContent.includes('try again'));
       }
       if(outcome==='network'){
         const retry=get('recoveryPrimary').onclick();
         assert.equal(get('recoveryDialog').open,false);assert.equal(loading.open,true);assert.equal(notice.hidden,true);
         await Promise.resolve();await Promise.resolve();
         resolveRequest({ok:true,result:{status:'contact'}});await retry;
-        assert.equal(get('recoveryPrimary').textContent,'Contact support instead');assert.equal(notice.hidden,true);
+        assert.equal(get('recoveryPrimary').hidden,true);assert.equal(notice.hidden,true);
       }
     }
   }

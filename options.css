@@ -15,7 +15,7 @@ select { margin-left: 10px; padding: 6px; }
 #proContext { color:#596574; }
 #proStatus { color:#a42d24; }
 #proContext:empty,#proStatus:empty { display:none; }
-#plansBtn:disabled,#mailBtn:disabled,#recoveryPrimary:disabled,#copyTemplateBtn:disabled,#recoveryCopyTemplate:disabled { opacity:.55; cursor:default; }
+#plansBtn:disabled,#mailBtn:disabled,#recoveryPrimary:disabled,#copyTemplateBtn:disabled,#recoverySendEmail:disabled { opacity:.55; cursor:default; }
 dialog .pro-restore-link { margin:0; padding:5px 4px; border:0; background:transparent; color:#1a73e8; font:12px/1.5 system-ui,sans-serif; cursor:pointer; }
 dialog .pro-restore-link:hover { text-decoration:underline; }
 .pro-recovery p { margin:8px 0 3px; color:#60646c; font:12px/1.5 system-ui,sans-serif; }
@@ -23,12 +23,10 @@ dialog .pro-restore-link:hover { text-decoration:underline; }
 .recovery-dialog h2 { padding-right:26px; }
 .recovery-dialog #recoveryIntro { color:#60646c; line-height:1.6; white-space:pre-line; overflow-wrap:anywhere; }
 .recovery-dialog .primary-btn { display:block; box-sizing:border-box; width:100%; margin-inline:0; padding:10px; border:0; background:#1a73e8; color:#fff; }
-.recovery-dialog .recovery-mail-options button,.recovery-dialog .recovery-contact { border:0; background:none; color:#1a73e8; padding:5px 0; margin:0 14px 0 0; font-size:12px; }
-.recovery-dialog .recovery-mail-options button:hover,.recovery-dialog .recovery-contact:hover { text-decoration:underline; }
-.recovery-mail-options { color:#747b86; font:12px/1.6 system-ui,sans-serif; }
-.recovery-dialog .recovery-mail-options button { margin:0; padding:0; font:inherit; }
-.recovery-dialog #recoveryStatus { color:#60646c; font-size:12px; }
-.recovery-dialog #recoveryStatus:empty { display:none; }
+.recovery-help{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #e5e9f1;color:#6f7786;font:12px/1.5 system-ui,sans-serif}
+.recovery-dialog .recovery-help button{flex:none;border:0;background:none;color:#1a73e8;padding:4px 0;font:600 12px/1.5 system-ui,sans-serif;cursor:pointer}
+.recovery-dialog .recovery-help button:hover{text-decoration:underline}
+.recovery-dialog .recovery-help button:focus-visible{outline:2px solid #4d61dd;outline-offset:2px}
 .recovery-email-options{display:grid;gap:9px;margin:18px 0;padding:16px;border:1px solid #dde4ef;border-radius:10px;background:#f7f9fd}
 .recovery-email-options label{font-size:13px;font-weight:650;color:#263650}
 .recovery-email-options input{box-sizing:border-box;width:100%;min-height:40px;padding:8px 10px;border:1px solid #b8c2d4;border-radius:7px;background:#fff;color:#1c2b45;font:14px system-ui,sans-serif}

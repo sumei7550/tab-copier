@@ -55,15 +55,11 @@ export function bindDialogs(onChange=()=>{}) {
     const [title,intro]=restoreMessages[mode];
     $('recoveryTitle').textContent=title;
     $('recoveryIntro').textContent=intro;
-    $('recoveryPrimary').textContent=manual?'Contact support instead':'Retry';
-    $('recoveryPrimary').onclick=manual?recoveryMail:restore;
-    $('recoveryPrimary').hidden=mode==='config';
-    $('recoveryPrimary').classList.toggle('primary-btn',!manual);
-    $('recoveryPrimary').classList.toggle('recovery-contact',manual);
+    $('recoveryPrimary').textContent='Retry';
+    $('recoveryPrimary').onclick=restore;
+    $('recoveryPrimary').hidden=mode==='config'||manual;
     $('recoveryEmailOptions').hidden=!manual;
-    $('recoveryMailOptions').hidden=!manual;
-    $('recoveryContact').hidden=manual;
-    $('recoveryStatus').textContent='';
+    $('recoveryHelpText').textContent=manual?"Can't use this email?":'Still need help?';
     $('recoveryEmailStatus').textContent='';
     $('recoveryEmailStatus').classList.remove('is-error');
     if(!recovery.open)recovery.showModal();
@@ -72,10 +68,8 @@ export function bindDialogs(onChange=()=>{}) {
   $('proClose').onclick=()=>pro.close();$('supportTitle').textContent=label('contact');$('supportIntro').textContent=label('supportIntro');
   $('supportFallbackHint').textContent='Email app not opening?';
   $('recoveryClose').setAttribute('aria-label','Close');$('recoveryClose').title='Close';$('recoveryClose').onclick=()=>recovery.close();
-  $('recoveryFallbackHint').textContent='Email app not opening?';
-  $('recoveryCopyTemplate').textContent='Copy email template';
-  $('recoveryContact').textContent=contactButton;
-  $('recoveryContact').onclick=()=>{recovery.close();result('');if(!support.open)support.showModal();};
+  $('recoveryContact').textContent='Contact support';
+  $('recoveryContact').onclick=()=>showSupport(true);
   $('supportClose').setAttribute('aria-label','Close');$('supportClose').title='Close';$('supportClose').onclick=()=>support.close();
   $('plansBtn').onclick=async()=>{
     if($('plansBtn').disabled)return;
@@ -84,7 +78,7 @@ export function bindDialogs(onChange=()=>{}) {
     catch(e){
       const paymentIssue=purchaseErrorMessage(e.message);
       $('proStatus').textContent=paymentIssue||(e.message==='PAYMENT_NOT_CONFIGURED'?label('notConfigured'):actionError);
-      if(paymentIssue){proRestore.textContent=contactButton;proRestore.onclick=()=>{pro.close();result(paymentIssue);if(!support.open)support.showModal();};}
+      if(paymentIssue){proRestore.textContent=contactButton;proRestore.onclick=()=>showSupport(false,paymentIssue);}
     }
     finally{$('plansBtn').disabled=false;$('plansBtn').textContent=label('viewPlans');}
   };
@@ -121,7 +115,14 @@ export function bindDialogs(onChange=()=>{}) {
     copyButton.onclick=()=>run(true);
     return ()=>run(false);
   }
-  const recoveryMail=mailActions(true,$('recoveryPrimary'),$('recoveryCopyTemplate'),$('recoveryStatus'));
+  function showSupport(isRecovery=false,message=''){
+    track('Support Opened');
+    if(pro.open)pro.close();if(recovery.open)recovery.close();
+    $('supportIntro').textContent=isRecovery?'Tell us about your purchase and we’ll help you restore access.':label('supportIntro');
+    $('mailBtn').onclick=mailActions(isRecovery,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
+    result(message);
+    if(!support.open)support.showModal();
+  }
   $('recoverySendEmail').onclick=async()=>{
     const field=$('recoveryEmail'),status=$('recoveryEmailStatus'),button=$('recoverySendEmail');
     if(!field.reportValidity())return;
@@ -177,6 +178,6 @@ export function bindDialogs(onChange=()=>{}) {
   return {
     update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;if(active&&pro.open)pro.close();},
     upgrade(){if(active||restoring)return;$('proClose').textContent=label('cancel');proRestore.textContent=proRestoreLabel;proRestore.onclick=restore;track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
-    contact(){track('Support Opened');if(pro.open)pro.close();if(recovery.open)recovery.close();result('');if(!support.open)support.showModal();}
+    contact(){showSupport(false);}
   };
 }
