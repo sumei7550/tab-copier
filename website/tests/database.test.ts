@@ -10,7 +10,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
@@ -157,6 +157,20 @@ test('expired subscriptions cannot refresh or receive recovery links', async () 
   await db.query('update licenses set expires_at=now()-interval \'1 second\' where id=$1', [a.license_id]);
   await assert.rejects(call('refresh_activation', [s.refresh, s.installation]), /EXPIRED/);
   await assert.rejects(recovery(s), /EXPIRED/);
+});
+test('confirmation rejects a plan that expired after the link was issued', async () => {
+  const s = await seed(); await paid(s); const a = await activate(s); const r = await recovery(s);
+  await db.query("update licenses set expires_at=now()-interval '1 second' where id=$1", [a.license_id]);
+  await assert.rejects(call('confirm_recovery', [r.ticket]), /PLAN_EXPIRED/);
+  await assert.rejects(call('redeem_recovery', [r.id, r.secret, r.installation, r.refresh]), /RECOVERY_PENDING/);
+});
+test('recovery link validity never exceeds the original plan expiry', async () => {
+  const s = await seed(); await paid(s); const a = await activate(s);
+  const expiry = new Date(Date.now()+60_000).toISOString();
+  await db.query('update licenses set expires_at=$2 where id=$1', [a.license_id, expiry]);
+  const r = await recovery(s);
+  const token = await db.query<{expires_at:string}>('select expires_at from recovery_tokens where ticket_hash=$1', [r.ticket]);
+  assert.equal(new Date(token.rows[0].expires_at).getTime(),new Date(expiry).getTime());
 });
 test('one-time checkout tickets cannot be replayed', async () => {
   const ticket = randomUUID();

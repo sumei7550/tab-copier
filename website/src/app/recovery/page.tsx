@@ -18,7 +18,10 @@ export default function Recovery() {
       const data = await r.json();
       if (!r.ok||data.confirmed!==true) throw new Error(data.error);
       ticket.current = ''; setReady(false);setConfirmed(true);setMessage('Your recovery request is confirmed. Return to the extension to finish restoring Pro.');
-    } catch { setMessage('We couldn’t confirm this link. It may have expired or already been used. Try again or contact support for a new link.'); }
+    } catch (error) {
+      const code=error instanceof Error?error.message:'';
+      setMessage(code==='PLAN_EXPIRED'?'The original Pro plan has expired, so it can’t be restored. Contact support if you think this is a mistake.':code==='REVOKED'?'This purchase is no longer eligible for recovery. Contact support if you think this is a mistake.':'We couldn’t confirm this link. It may have expired or already been used. Try again or contact support for a new link.');
+    }
     finally { setBusy(false); }
   }
   useEffect(()=>{if(confirmed)heading.current?.focus();},[confirmed]);
