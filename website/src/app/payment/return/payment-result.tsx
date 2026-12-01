@@ -14,7 +14,7 @@ const copy = {
   trial_email_pending: {title:'Another Order Is Still Open',detail:'This purchase email has an unfinished 3-Day Pass order. Continue or cancel that order first. If PayPal shows a completed payment, contact support.',tone:'attention'},
   refunded: { title: 'Payment Refunded', detail: 'Check PayPal for refund details, or contact support for help.', tone: 'attention' },
   reversed: { title: 'Payment Reversed', detail: 'Check PayPal for transaction details, or contact support for help.', tone: 'attention' },
-  left: { title: 'Payment Cancelled', detail: 'You left PayPal before completing your payment.', tone: 'attention' },
+  left: { title: 'Payment Not Completed', detail: 'You left PayPal before completing your payment.', tone: 'attention' },
   cancelled: { title: 'Order Cancelled', detail: 'You can now choose a new plan.', tone: 'attention' },
   expired: { title: 'Order Expired', detail: 'You can now choose a new plan.', tone: 'attention' },
   failed: { title: 'Payment Failed', detail: "We couldn't complete your payment. Please try again.", tone: 'attention' },
@@ -115,12 +115,17 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
 
   const receipt = copy[status];
   return (
-    <section className="panel payment-receipt" aria-labelledby="payment-result-title">
+    <section className="panel payment-receipt" data-view={view} aria-labelledby="payment-result-title">
       <div role="status" aria-atomic="true">
         <span className="payment-receipt-mark" data-tone={receipt.tone} aria-hidden="true">
           {status === 'paid' ? (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m5 12 4 4L19 6" />
+            </svg>
+          ) : ['left', 'cancelled', 'expired'].includes(status) ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              {status === 'expired' ? <path d="M12 7v5l3 2" /> : <path d="m12 8-4 4 4 4m-4-4h8" />}
             </svg>
           ) : status === 'checking' ? (
             <span className="payment-receipt-spinner" />
@@ -129,6 +134,13 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
         <h1 id="payment-result-title">{receipt.title}</h1>
         <p className="payment-receipt-summary">{receipt.detail}</p>
       </div>
+
+      {status === 'left' && canResume && orderId && (
+        <div className="payment-receipt-available">
+          <h2>Your order is still available</h2>
+          <p>You can continue your previous order or choose a different plan.</p>
+        </div>
+      )}
 
       {status === 'paid' && (
         <div className="payment-receipt-next">
@@ -140,13 +152,14 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
         onClick={() => location.assign(orderPath('/payment/return', orderId))}>Check Payment Status</button>}
       {['left', 'cancelled', 'expired', 'failed', 'unavailable','trial_email_used','trial_email_pending'].includes(status) && (
         <div className="payment-receipt-actions">
-          <a href="/pricing">View Plans</a>
-          {canResume && orderId && <a href={orderPath('/checkout/resume', orderId)}>Continue Previous Order</a>}
+          {status === 'left' && canResume && orderId && <a className="payment-receipt-action payment-receipt-action-primary" href={orderPath('/checkout/resume', orderId)}>Continue Previous Order</a>}
+          <a className="payment-receipt-action payment-receipt-action-secondary" href="/pricing">View Plans</a>
         </div>
       )}
       {status !== 'checking' && (
         <div className="payment-receipt-support">
-          <a href="mailto:sumei7550@outlook.com?subject=Tab%20Copier%20Payment%20Support">Contact Support</a>
+          {view === 'cancel' && <span>Need help?</span>}
+          <a href="mailto:sumei7550@outlook.com?subject=Tab%20Copier%20Payment%20Support">{view === 'cancel' ? 'Contact Us' : 'Contact Support'}</a>
         </div>
       )}
     </section>

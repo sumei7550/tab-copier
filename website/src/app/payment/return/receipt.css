@@ -109,3 +109,91 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Cancel is a return to checkout, not a destructive payment error. */
+.payment-receipt[data-view="cancel"] {
+  max-width: 600px;
+  padding: 32px;
+  margin-top: clamp(24px, 5vh, 48px);
+}
+
+.payment-receipt[data-view="cancel"] h1 {
+  margin: 20px 0 12px;
+  font-size: clamp(26px, 4vw, 32px);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-summary {
+  font-size: 15px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.payment-receipt-available {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid #e7ebf0;
+  border-radius: 10px;
+  background: #f7f8fa;
+  text-align: start;
+}
+
+.payment-receipt-available h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.payment-receipt-available p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-actions {
+  display: grid;
+  justify-content: stretch;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 11px 16px;
+  border: 1px solid var(--purchase-border);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-action-primary {
+  background: var(--purchase-blue);
+  border-color: var(--purchase-blue);
+  color: #fff;
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-action-primary:hover {
+  background: var(--purchase-blue-dark);
+  border-color: var(--purchase-blue-dark);
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-action-secondary {
+  background: #fff;
+  color: var(--purchase-text);
+}
+
+.payment-receipt[data-view="cancel"] .payment-receipt-action-secondary:hover { background: #f7f8fa; }
+.payment-receipt[data-view="cancel"] .payment-receipt-support { margin-top: 20px; font-size: 13px; }
+.payment-receipt[data-view="cancel"] .payment-receipt-support a { text-decoration: none; }
+.payment-receipt[data-view="cancel"] .payment-receipt-support a:hover { text-decoration: underline; }
+
+@media (max-width: 480px) {
+  .payment-receipt[data-view="cancel"] { padding: 26px 20px; margin-top: 24px; }
+  .payment-receipt-available { padding: 16px; }
+}

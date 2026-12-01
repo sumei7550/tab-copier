@@ -1,0 +1,223 @@
+{
+  "collectedAt": "2026-12-01T08:16:25.205Z",
+  "environment": "Local Next.js production build; browser-intercepted status fixtures; not live PayPal",
+  "browser": "159.0.8154.34",
+  "checks": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": "available",
+      "title": "Payment Not Completed",
+      "resume": true,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": "unresumable",
+      "title": "Payment Not Completed",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": "cancelled",
+      "title": "Order Cancelled",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": "expired",
+      "title": "Order Expired",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": "processing",
+      "title": "Payment Processing",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "fixture": "unavailable",
+      "title": "Payment Status Unavailable",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "available",
+      "title": "Payment Not Completed",
+      "resume": true,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "unresumable",
+      "title": "Payment Not Completed",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "cancelled",
+      "title": "Order Cancelled",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "expired",
+      "title": "Order Expired",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "processing",
+      "title": "Payment Processing",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "fixture": "unavailable",
+      "title": "Payment Status Unavailable",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "fixture": "available",
+      "title": "Payment Not Completed",
+      "resume": true,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "fixture": "unresumable",
+      "title": "Payment Not Completed",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "fixture": "cancelled",
+      "title": "Order Cancelled",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "fixture": "expired",
+      "title": "Order Expired",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "fixture": "processing",
+      "title": "Payment Processing",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    },
+    {
+      "viewport": {
+        "width": 320,
+        "height": 740
+      },
+      "fixture": "unavailable",
+      "title": "Payment Status Unavailable",
+      "resume": false,
+      "horizontalOverflow": false,
+      "mutatingRequests": [],
+      "status": "passed"
+    }
+  ]
+}
