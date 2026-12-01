@@ -64,7 +64,8 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         const emailRequest=get('recoverySendEmail').onclick();
         await Promise.resolve();await Promise.resolve();
         resolveRequest({ok:true,result:{requested:true}});await emailRequest;
-        assert.ok(get('recoveryEmailStatus').textContent.includes('confirmation link'));
+        assert.ok(get('recoveryEmailStatus').textContent.includes('only if'));
+        assert.equal(get('recoveryEmail').value,'buyer@example.com','keep the address visible so the user can check for typos');
         await get('recoveryPrimary').onclick();
         assert.equal(new URL(mailUrl).pathname,'sumei7550@outlook.com');
         assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Purchase Recovery');

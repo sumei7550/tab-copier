@@ -127,11 +127,10 @@ export function bindDialogs(onChange=()=>{}) {
     button.disabled=true;button.textContent='Sending…';status.textContent='';
     try{
       await permission();await send('emailRecovery',{email:field.value.trim()});
-      status.textContent='If this email has an eligible purchase, a confirmation link is on its way. Check your inbox and spam folder. Only confirm a request you made yourself.';
-      field.value='';
+      status.textContent='Request received. We send a link only if the address above has an eligible purchase. Check its inbox and spam folder. If nothing arrives, check the address and contact support.';
     }catch(e){
       status.textContent=e.message==='RATE_LIMITED'?'Too many requests. Please try again later.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
-    }finally{button.disabled=false;button.textContent='Email me a recovery link';}
+    }finally{button.disabled=false;button.textContent='Request recovery email';}
   };
   $('mailBtn').textContent=contactButton;
   $('mailBtn').onclick=mailActions(false,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
