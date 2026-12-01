@@ -8,7 +8,7 @@ const copiedTemplate = 'Email template copied. Paste it into your email app and 
 const actionError = 'Unable to complete this action. Please try again or contact support.';
 
 const restoreMessages = {
-  manual: ['Restore with your purchase email', "Enter the email you used at checkout. If it has an eligible purchase, we'll send a confirmation link. Open it, then reopen Tab Copier to finish restoring Pro."],
+  manual: ['Restore with your purchase email', "Enter the email you used at checkout. We'll check for an eligible purchase and email a confirmation link if one is found. Open it, then reopen Tab Copier to finish restoring Pro."],
   permission: ['Access Required', 'Allow access to the purchase site in your Chrome extension settings, then try again.'],
   config: ['Restore Unavailable', 'Purchase restoration is not available in this build. Contact support for help.'],
   network: ["Couldn't Connect", 'Check your internet connection, then try restoring your purchase again.'],
@@ -65,6 +65,7 @@ export function bindDialogs(onChange=()=>{}) {
     $('recoveryContact').hidden=manual;
     $('recoveryStatus').textContent='';
     $('recoveryEmailStatus').textContent='';
+    $('recoveryEmailStatus').classList.remove('is-error');
     if(!recovery.open)recovery.showModal();
   }
   $('proTitle').textContent='Tab Copier Pro';$('proDescription').textContent=proDescription;$('plansBtn').textContent=label('viewPlans');$('proClose').textContent=label('cancel');
@@ -124,13 +125,16 @@ export function bindDialogs(onChange=()=>{}) {
   $('recoverySendEmail').onclick=async()=>{
     const field=$('recoveryEmail'),status=$('recoveryEmailStatus'),button=$('recoverySendEmail');
     if(!field.reportValidity())return;
-    button.disabled=true;button.textContent='Sending…';status.textContent='';
+    button.disabled=true;button.textContent='Checking…';status.textContent='';status.classList.remove('is-error');
     try{
-      await permission();await send('emailRecovery',{email:field.value.trim()});
-      status.textContent='Request received. We send a link only if the address above has an eligible purchase. Check its inbox and spam folder. If nothing arrives, check the address and contact support.';
+      await permission();const result=await send('emailRecovery',{email:field.value.trim()});
+      if(result.sent===true)status.textContent='Recovery link sent. Check this email address and its spam folder, then open the link to confirm.';
+      else if(result.sent===false){status.textContent='No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');}
+      else throw new Error('INVALID_RESPONSE');
     }catch(e){
+      status.classList.add('is-error');
       status.textContent=e.message==='RATE_LIMITED'?'Too many requests. Please try again later.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
-    }finally{button.disabled=false;button.textContent='Request recovery email';}
+    }finally{button.disabled=false;button.textContent='Find purchase and send link';}
   };
   $('mailBtn').textContent=contactButton;
   $('mailBtn').onclick=mailActions(false,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));

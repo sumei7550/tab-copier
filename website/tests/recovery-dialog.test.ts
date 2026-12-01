@@ -11,7 +11,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
   const {bindDialogs,permission}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   for(const outcome of ['active','contact','network','verification','service','unexpected','cancel']){
     const nodes=new Map<string,any>(),created:any[]=[];
-    function element(){return {open:false,hidden:false,disabled:false,textContent:'',className:'',value:'',attrs:{} as any,children:[] as any[],classList:{toggle(){}},reportValidity(){return true;},setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
+    function element(){const classes=new Set<string>();return {open:false,hidden:false,disabled:false,textContent:'',className:'',value:'',attrs:{} as any,children:[] as any[],classList:{toggle(name:string,on:boolean){on?classes.add(name):classes.delete(name);},add(name:string){classes.add(name);},remove(name:string){classes.delete(name);},contains(name:string){return classes.has(name);}},reportValidity(){return true;},setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
     const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
     let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='';
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async(text:string)=>{copied=text;}}}});
@@ -57,14 +57,20 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       const titles:Record<string,string>={contact:'Restore with your purchase email',network:"Couldn't Connect",verification:"Couldn't Verify Your Purchase",service:"Couldn't Restore Your Purchase",unexpected:"Couldn't Restore Your Purchase"};
       assert.equal(get('recoveryTitle').textContent,titles[outcome]);
       if(outcome==='contact'){
-        assert.equal(get('recoveryIntro').textContent,"Enter the email you used at checkout. If it has an eligible purchase, we'll send a confirmation link. Open it, then reopen Tab Copier to finish restoring Pro.");
+        assert.equal(get('recoveryIntro').textContent,"Enter the email you used at checkout. We'll check for an eligible purchase and email a confirmation link if one is found. Open it, then reopen Tab Copier to finish restoring Pro.");
         assert.equal(get('recoveryFallbackHint').textContent,'Email app not opening?');
         assert.equal(get('recoveryCopyTemplate').textContent,'Copy email template');
         get('recoveryEmail').value='buyer@example.com';
         const emailRequest=get('recoverySendEmail').onclick();
         await Promise.resolve();await Promise.resolve();
-        resolveRequest({ok:true,result:{requested:true}});await emailRequest;
-        assert.ok(get('recoveryEmailStatus').textContent.includes('only if'));
+        resolveRequest({ok:true,result:{sent:false}});await emailRequest;
+        assert.equal(get('recoveryEmailStatus').textContent,'No recoverable purchase found for this email address. Check the address above or contact support.');
+        assert.equal(get('recoveryEmailStatus').classList.contains('is-error'),true);
+        const matchingRequest=get('recoverySendEmail').onclick();
+        await Promise.resolve();await Promise.resolve();
+        resolveRequest({ok:true,result:{sent:true}});await matchingRequest;
+        assert.ok(get('recoveryEmailStatus').textContent.startsWith('Recovery link sent.'));
+        assert.equal(get('recoveryEmailStatus').classList.contains('is-error'),false);
         assert.equal(get('recoveryEmail').value,'buyer@example.com','keep the address visible so the user can check for typos');
         await get('recoveryPrimary').onclick();
         assert.equal(new URL(mailUrl).pathname,'sumei7550@outlook.com');

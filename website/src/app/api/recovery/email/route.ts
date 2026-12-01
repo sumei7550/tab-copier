@@ -17,7 +17,7 @@ export const POST=route(async req=>{
   const reserved=await rpc('reserve_recovery_email',{p_session:recoveryId,p_secret:hash(secret),p_email_hash:emailHash});
   if(!reserved)throw new ApiError('RATE_LIMITED',429);
 
-  // Never disclose whether an address has an eligible purchase.
+  // The caller has a recovery session; rate limits bound purchase-email lookups.
   const store=db();
   const {data:orders,error}=await store.from('orders')
     .select('id,plan,provider_order_id,provider_capture_id,status,purchase_email,paid_at')
@@ -42,7 +42,7 @@ export const POST=route(async req=>{
     const ticket=token();
     await rpc('issue_recovery',{p_session:recoveryId,p_order:order.id,p_ticket:hash(ticket),p_note:'Automated purchase email confirmation'});
     await sendRecoveryEmail(email,`${appUrl()}/recovery#ticket=${ticket}`);
-    return {requested:true};
+    return {sent:true};
   }
-  return {requested:true};
+  return {sent:false};
 });
