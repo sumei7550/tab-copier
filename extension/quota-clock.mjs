@@ -25,9 +25,9 @@ export function bindQuotaCountdown(element, refresh, zh = false) {
   const timer=setInterval(tick,1000);
   globalThis.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
   return state=>{
-    element.hidden=state.access.unlimited;
     deadline=typeof state.quotaResetInMs==='number'?performance.now()+state.quotaResetInMs:undefined;
-    if(deadline===undefined)element.textContent=zh?'每天 UTC 00:00 重置；联网后确认额度':'Resets at 00:00 UTC; connect to confirm allowance';
+    element.hidden=state.access.unlimited||deadline===undefined;
+    if(deadline===undefined)element.textContent='';
     else tick();
   };
 }
