@@ -22,7 +22,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     assert.equal(get('proClose').textContent,'Continue with Free');
     assert.equal(get('mailBtn').textContent,'Contact Us');
     assert.equal(get('recoveryContact').textContent,'Contact Us');
-    assert.equal(get('proDescription').textContent,'Unlock unlimited copying, tab group support, duplicate URL removal, and advanced Markdown formatting.');
+    assert.equal(get('proDescription').textContent,'Unlock unlimited copies with no tab count limit, tab group support, duplicate URL removal, and advanced Markdown formatting.');
     const restore=created.find(node=>node.textContent==='Already purchased? Restore purchase');
     const pending=restore.onclick();
     assert.equal(get('proDialog').open,false);assert.equal(get('supportDialog').open,false);

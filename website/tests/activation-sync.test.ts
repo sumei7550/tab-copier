@@ -40,6 +40,8 @@ test('opening popup automatically activates a paid purchase and updates controls
     assert.equal(rendered.claims.plan,'trial');assert.equal(rendered.access.groups,true);assert.equal(rendered.access.dedup,true);assert.equal(rendered.access.lists,true);
     const copy=await send('prepareCopy',{scope:'group',groupName:'Research',tabs:[{title:'One',url:'https://example.com'},{title:'Duplicate',url:'https://example.com'}]});
     assert.equal(copy.ok,true);assert.equal(copy.result.count,1);assert.match(copy.result.text,/1\. \[One\]/);assert.equal(copy.result.limited,false);
+    const large=await send('prepareCopy',{tabs:Array.from({length:100},(_,id)=>({title:'Tab '+id,url:'https://example.com/'+id}))});
+    assert.equal(large.ok,true);assert.equal(large.result.count,100);assert.equal(large.result.limited,false);
     const groupedTabs=[{title:'Grouped',url:'https://example.com/a',windowId:1,groupId:10,groupTitle:'Research'},{title:'Loose',url:'https://example.com/b',windowId:1,groupId:-1,groupTitle:'Ungrouped'}];
     const outputSettings={scope:'window',format:'markdown',markdownStyle:'ordered',removeDuplicates:true,preserveGroups:true};
     const structured=await send('prepareCopy',{scope:'window',outputSettings,tabs:groupedTabs});

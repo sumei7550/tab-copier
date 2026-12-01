@@ -1,4 +1,6 @@
 export const defaults = Object.freeze({ format: 'markdown', scope: 'window', markdownStyle: 'plain', removeDuplicates: false, removeTracking: true, excludePinned: false, includeGroupName: true, preserveGroups: false });
+export const freeCopyLimit = 20;
+export function copyLimitExceeded(count, access) { return !access.unlimited && count > freeCopyLimit; }
 export function rights(pro, legacy = false) {
   return { unlimited: pro || legacy, groups: pro, lists: pro || legacy, dedup: pro || legacy };
 }

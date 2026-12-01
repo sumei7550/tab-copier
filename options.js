@@ -1,5 +1,5 @@
 import { bindQuotaCountdown } from './extension/quota-clock.mjs';
-import { effectiveSettings } from './extension/core.mjs';
+import { effectiveSettings, freeCopyLimit } from './extension/core.mjs';
 import { label } from './extension/labels.mjs';
 import { send, bindDialogs } from './extension/client.mjs';
 import { watchLocalState } from './extension/watch-state.mjs';
@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
   const dialogs=bindDialogs(sync);
   const watcher=watchLocalState(chrome.storage,sync,()=>{$('savedMessage').textContent=label('serviceError');});
   const updateQuotaCountdown=bindQuotaCountdown($('quotaResetLabel'),sync,chrome.i18n.getUILanguage().startsWith('zh'));
-  async function sync(){state=await send('state');dialogs.update(state);settings=effectiveSettings(state.settings,state.access);$('defaultScope').value=settings.scope;$('defaultFormat').value=settings.format;for(const key of ['excludePinned','removeDuplicates','removeTracking'])$(key).checked=settings[key];$('licenseState').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining);updateQuotaCountdown(state);}
+  async function sync(){state=await send('state');dialogs.update(state);settings=effectiveSettings(state.settings,state.access);$('defaultScope').value=settings.scope;$('defaultFormat').value=settings.format;for(const key of ['excludePinned','removeDuplicates','removeTracking'])$(key).checked=settings[key];$('licenseState').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining)+' · '+label('freeLimit',freeCopyLimit);updateQuotaCountdown(state);}
   for(const [id,key] of Object.entries({pageTitle:'settingsTitle',pageIntro:'settingsIntro',copyDefaultsHeading:'copyDefaults',defaultFormatLabel:'defaultFormat',excludePinnedLabel:'excludePinned',removeTrackingLabel:'removeTracking',shortcutHeading:'keyboardShortcut',shortcutText:'shortcutDescription',shortcutLink:'manageShortcuts'}))$(id).textContent=t(key);
   $('defaultScopeLabel').textContent=label('defaultScope');$('removeDuplicatesLabel').textContent=label('defaultDedup');$('upgradeBtn').textContent=label('upgrade');$('contactBtn').textContent=label('contact');
   for(const v of ['window','tab','group','all'])$('defaultScope').querySelector(`[value="${v}"]`).textContent=label(v)+(v==='group'?' · Pro':'');

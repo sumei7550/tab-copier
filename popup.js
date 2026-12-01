@@ -1,5 +1,5 @@
 import { bindQuotaCountdown } from './extension/quota-clock.mjs';
-import { effectiveSettings, outputModel, usableUrl, requiresPro, groupTabs, orderTabs } from './extension/core.mjs';
+import { effectiveSettings, outputModel, usableUrl, requiresPro, groupTabs, orderTabs, copyLimitExceeded, freeCopyLimit } from './extension/core.mjs';
 import { label } from './extension/labels.mjs';
 import { send, bindDialogs } from './extension/client.mjs';
 import { watchLocalState } from './extension/watch-state.mjs';
@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if(settings.scope==='group'&&anchor?.groupId===-1)settings.scope='window';
     $('scopeSelect').value=settings.scope;$('formatSelect').value=settings.format;$('markdownStyleSelect').value=settings.markdownStyle;
     $('dedupToggle').checked=settings.removeDuplicates;$('includeGroupName').checked=settings.includeGroupName;
-    $('quotaLabel').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining);updateQuotaCountdown(state);
+    $('quotaLabel').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining)+' · '+label('freeLimit',freeCopyLimit);updateQuotaCountdown(state);
     if(state.networkIssue)toast(label('serviceError'),true);
   }
   async function loadTabs(){
@@ -132,6 +132,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     for(const id of ['scopeSelect','formatSelect','markdownStyleSelect','filterInput','dedupToggle','selectAllBtn'])$(id).disabled=copying;
     syncChoices();
   }
+  function showTabLimit(){
+    dialogs.upgrade();$('proContext').textContent=label('tabLimit',freeCopyLimit,model().items.length);$('proClose').textContent=label('adjustSelection');
+    track('Copy Limit Reached',{selected_count:model().items.length,limit:freeCopyLimit});
+  }
   function showCopyUpgrade(){
     dialogs.upgrade();
     const features=[];
@@ -170,9 +174,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('coffeeLink').onclick=()=>track('Coffee Link Clicked',{destination:'ko-fi'});
   $('copyBtn').onclick=async()=>{
     if(requiresPro(settings,state.access)){showCopyUpgrade();return;}
+    if(copyLimitExceeded(model().items.length,state.access)){showTabLimit();return;}
     copying=true;render();let prepared,written=false;
     try{prepared=await send('prepareCopy',{tabs:visible().filter(tab=>selected.has(tab.id)).map(tab=>({id:tab.id,title:tab.title||t('untitled'),url:tab.url,windowId:tab.windowId,windowTitle:tab.windowTitle,groupId:tab.groupId,groupTitle:tab.groupTitle})),scope:settings.scope,outputSettings:settings,groupName});if(prepared.text!==model().text)throw new Error('PREVIEW_CHANGED');await navigator.clipboard.writeText(prepared.text);written=true;if(prepared.limited)await send('commitCopy',{operation:prepared.operation});toast(t('copiedCount',String(prepared.count)));track('Tabs Copied',{success:true,scope:settings.scope,format:settings.format,selected_count:prepared.count});}
-    catch(e){if(prepared?.limited&&!written)await send('releaseCopy',{operation:prepared.operation}).catch(()=>{});if(['QUOTA_EXHAUSTED','PRO_REQUIRED'].includes(e.message)){dialogs.upgrade();if(e.message==='QUOTA_EXHAUSTED')$('proContext').textContent='You’ve used all your free copies for today.';}else toast(written?label('copyUnrecorded'):t('copyFailed'),true);track('Tabs Copied',{success:written});}
+    catch(e){if(prepared?.limited&&!written)await send('releaseCopy',{operation:prepared.operation}).catch(()=>{});if(e.message==='COPY_TAB_LIMIT')showTabLimit();else if(['QUOTA_EXHAUSTED','PRO_REQUIRED'].includes(e.message)){dialogs.upgrade();if(e.message==='QUOTA_EXHAUSTED')$('proContext').textContent='You’ve used all your free copies for today.';}else toast(written?label('copyUnrecorded'):t('copyFailed'),true);track('Tabs Copied',{success:written});}
     finally{copying=false;try{await sync();}catch{toast(label('serviceError'),true);}render();}
   };
   await watcher.ready();

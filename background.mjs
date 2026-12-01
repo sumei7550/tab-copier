@@ -1,6 +1,6 @@
 import { createQuotaClock } from './extension/quota-clock.mjs';
 import { config } from './extension/config.mjs';
-import { defaults, rights, quotaState, reserveCopy, commitCopy, outputModel, requiresPro, effectiveSettings } from './extension/core.mjs';
+import { defaults, rights, quotaState, reserveCopy, commitCopy, outputModel, requiresPro, effectiveSettings, copyLimitExceeded } from './extension/core.mjs';
 import { verifyEntitlement } from './extension/verify.mjs';
 import { createPurchaseFlow } from './extension/purchase.mjs';
 let queue = Promise.resolve();
@@ -160,6 +160,7 @@ async function handle(message) {
     if (requiresPro(settings, current.access)) throw new Error('PRO_REQUIRED');
     const model = outputModel(message.tabs || [], settings, current.access, message.groupName || '');
     if (!model.items.length) throw new Error('EMPTY_SELECTION');
+    if (copyLimitExceeded(model.items.length, current.access)) throw new Error('COPY_TAB_LIMIT');
     const operation = crypto.randomUUID();
     if (!current.access.unlimited) {
       const { copyQuota } = await chrome.storage.local.get('copyQuota');

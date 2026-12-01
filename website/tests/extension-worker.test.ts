@@ -114,3 +114,23 @@ test('worker resets only on server UTC rollover and preserves remaining allowanc
     Object.defineProperty(globalThis,'performance',{configurable:true,value:originalPerformance});
   }
 });
+
+test('free copies accept 20 final tabs and reject 21 before reserving or charging quota',async()=>{
+  const many=Array.from({length:21},(_,id)=>({id,title:'Tab '+id,url:'https://example.com/'+id}));
+  data={};
+  for(const format of ['markdown','urls','titleUrl','html']){
+    const denied=await send('prepareCopy',{tabs:many,outputSettings:{format}});
+    assert.equal(denied.error,'COPY_TAB_LIMIT');
+    assert.equal(data.copyQuota,undefined,'rejection must not reserve or charge a copy');
+  }
+  const allowed=await send('prepareCopy',{tabs:many.slice(0,20)});
+  assert.equal(allowed.ok,true);assert.equal(allowed.result.count,20);
+  assert.match(allowed.result.text,/Tab 19/);
+  await send('releaseCopy',{operation:allowed.result.operation});
+  const withUnavailable=await send('prepareCopy',{tabs:[...many.slice(0,20),{title:'Unavailable',url:'chrome://settings'}]});
+  assert.equal(withUnavailable.result.count,20,'limit counts output, not unavailable pages');
+  await send('releaseCopy',{operation:withUnavailable.result.operation});
+  data={legacyOriginal:true};
+  const legacy=await send('prepareCopy',{tabs:many});
+  assert.equal(legacy.ok,true);assert.equal(legacy.result.count,21);assert.equal(legacy.result.limited,false);
+});

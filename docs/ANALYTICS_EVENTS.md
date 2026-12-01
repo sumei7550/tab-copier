@@ -30,6 +30,7 @@
 | `ext_tab_selection_bulk_changed` | 全选或取消全选 | `action`（`select_all` / `deselect_all`）、`selected_count`、`eligible_tab_count`、`visible_tab_count`、`filter_active`、`surface` | 已接入 |
 | `ext_preview_refresh_clicked` | 点击预览区刷新 | `selected_count`、`format`、Markdown 时的 `markdown_style`、`surface` | 已接入 |
 | `ext_tabs_copied` | 尝试复制所选标签 | `format`、Markdown 时的 `markdown_style`、`selected_count`、`eligible_tab_count`、`all_windows`、`filter_active`、`success` | 已接入 |
+| `ext_copy_limit_reached` | 免费用户尝试一次复制超过 20 个最终输出标签页 | `selected_count`、`limit`、`surface`，不发送标题或 URL | 已接入 |
 | `ext_copy_blocked` | 未选标签时点击复制 | `reason`、`format` | 已接入 |
 | `ext_coffee_link_clicked` | 点击 Buy me a coffee | `destination`（`ko-fi`）、`surface` | 已接入 |
 | `ext_settings_opened` | 打开设置页 | 无额外属性 | 已接入 |

@@ -12,7 +12,7 @@ const details: Record<Plan, string> = {
   month: 'No automatic renewal.',
   lifetime: 'Pay once, use forever.',
 };
-const features = ['Unlimited copying', 'Tab group support', 'Duplicate URL removal', 'Advanced Markdown formatting'];
+const features = ['Unlimited copies with no tab count limit', 'Tab group support', 'Duplicate URL removal', 'Advanced Markdown formatting'];
 
 export default function Pricing() {
   const [session, setSession] = useState<CheckoutSession | null>(null);
@@ -119,6 +119,7 @@ export default function Pricing() {
       <div className="checkout-intro">
         <h1>Choose Your Tab Copier Pro Plan</h1>
         <p>Unlock unlimited copying and all Pro features.</p>
+        <p>Free: 3 copies per day, up to 20 tabs per copy. Pro: no daily copy or tab count limit.</p>
       </div>
 
       {!session && <p className={sessionError ? 'checkout-error' : 'checkout-loading'} role="status">

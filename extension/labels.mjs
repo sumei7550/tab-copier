@@ -13,6 +13,9 @@ const purchase = {
   supportIntro: "Have a question about features, payments, or restoring your purchase? We're here to help.",
   notConfigured: 'Upgrades are not available yet. Please contact support.',
 };
+Object.assign(en,{freeLimit:'Up to $1 tabs per copy',tabLimit:'Free copies support up to $1 tabs at a time. You selected $2. Select fewer tabs or upgrade to Pro to copy them all.',adjustSelection:'Adjust selection'});
+Object.assign(zh,{freeLimit:'每次最多 $1 个标签页',tabLimit:'免费版每次最多复制 $1 个标签页，当前选择了 $2 个。请减少选择，或升级 Pro 复制全部。',adjustSelection:'返回调整选择'});
+Object.assign(tw,{freeLimit:'每次最多 $1 個分頁',tabLimit:'免費版每次最多複製 $1 個分頁，目前選取了 $2 個。請減少選取，或升級 Pro 複製全部。',adjustSelection:'返回調整選取'});
 export function label(key,...args) {
   const locale=chrome.i18n.getUILanguage(), language=locale.split('-')[0];
   let dict=locale==='zh-TW'||locale==='zh-HK'?tw:language==='zh'?zh:en;

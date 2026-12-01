@@ -3,7 +3,7 @@ import { label } from './labels.mjs';
 import { purchaseErrorMessage } from './payment-errors.mjs';
 const supportEmail = 'sumei7550@outlook.com';
 const contactButton = 'Contact Us';
-const proDescription = 'Unlock unlimited copying, tab group support, duplicate URL removal, and advanced Markdown formatting.';
+const proDescription = 'Unlock unlimited copies with no tab count limit, tab group support, duplicate URL removal, and advanced Markdown formatting.';
 const copiedTemplate = 'Email template copied. Paste it into your email app and send it to our support team.';
 const actionError = 'Unable to complete this action. Please try again or contact support.';
 
@@ -157,7 +157,7 @@ export function bindDialogs(onChange=()=>{}) {
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=restore;
   return {
     update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;if(active&&pro.open)pro.close();},
-    upgrade(){if(active||restoring)return;proRestore.textContent=proRestoreLabel;proRestore.onclick=restore;track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
+    upgrade(){if(active||restoring)return;$('proClose').textContent=label('cancel');proRestore.textContent=proRestoreLabel;proRestore.onclick=restore;track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
     contact(){track('Support Opened');if(pro.open)pro.close();if(recovery.open)recovery.close();result('');if(!support.open)support.showModal();}
   };
 }
