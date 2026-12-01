@@ -1,5 +1,6 @@
 import { config } from './config.mjs';
 import { label } from './labels.mjs';
+import { purchaseErrorMessage } from './payment-errors.mjs';
 const supportEmail = 'sumei7550@outlook.com';
 const contactButton = 'Contact Us';
 const proDescription = 'Unlock unlimited copying, tab group support, duplicate URL removal, and advanced Markdown formatting.';
@@ -75,7 +76,11 @@ export function bindDialogs(onChange=()=>{}) {
     if($('plansBtn').disabled)return;
     $('plansBtn').disabled=true;$('plansBtn').textContent='Preparing your checkout...';$('proStatus').textContent='';
     try{if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');await permission();const r=await send('buy');track('Checkout Opened');pro.close();await onChange();if(r.status==='active')result('Pro is active.');}
-    catch(e){$('proStatus').textContent=e.message==='PAYMENT_NOT_CONFIGURED'?label('notConfigured'):actionError;}
+    catch(e){
+      const paymentIssue=purchaseErrorMessage(e.message);
+      $('proStatus').textContent=paymentIssue||(e.message==='PAYMENT_NOT_CONFIGURED'?label('notConfigured'):actionError);
+      if(paymentIssue){proRestore.textContent=contactButton;proRestore.onclick=()=>{pro.close();result(paymentIssue);if(!support.open)support.showModal();};}
+    }
     finally{$('plansBtn').disabled=false;$('plansBtn').textContent=label('viewPlans');}
   };
   async function emailTemplate(isRecovery){
@@ -152,7 +157,7 @@ export function bindDialogs(onChange=()=>{}) {
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=restore;
   return {
     update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;if(active&&pro.open)pro.close();},
-    upgrade(){if(active||restoring)return;track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
+    upgrade(){if(active||restoring)return;proRestore.textContent=proRestoreLabel;proRestore.onclick=restore;track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
     contact(){track('Support Opened');if(pro.open)pro.close();if(recovery.open)recovery.close();result('');if(!support.open)support.showModal();}
   };
 }

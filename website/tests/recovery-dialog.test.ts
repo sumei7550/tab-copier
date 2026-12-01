@@ -6,7 +6,8 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
   const entry=new URL('../../extension/client.mjs',import.meta.url);
   const source=(await readFile(entry,'utf8'))
     .replace("import { config } from './config.mjs';","const config={apiBase:'https://sandbox.example',publicKey:'test'};")
-    .replace("from './labels.mjs'","from '"+new URL('../../extension/labels.mjs',import.meta.url).href+"'");
+    .replace("from './labels.mjs'","from '"+new URL('../../extension/labels.mjs',import.meta.url).href+"'")
+    .replace("from './payment-errors.mjs'","from '"+new URL('../../extension/payment-errors.mjs',import.meta.url).href+"'");
   const {bindDialogs,permission}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   for(const outcome of ['active','contact','network','verification','service','unexpected','cancel']){
     const nodes=new Map<string,any>(),created:any[]=[];
