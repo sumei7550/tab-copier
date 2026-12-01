@@ -3,16 +3,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loadCheckout, readCheckout, orderDeadline, type CheckoutSession } from '@/lib/checkout-client';
 import { terminalPaymentStates } from '@/lib/payment-poll';
-import { planAccess, plans, type Plan, price } from '@/lib/plans';
+import { plans, type Plan, price } from '@/lib/plans';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import '../checkout/pricing.css';
 
-const details: Record<Plan, string> = {
-  trial: 'One purchase per purchase email. Your PayPal account is not limited.',
-  month: 'No automatic renewal.',
-  lifetime: 'Pay once, use forever.',
+const planDescriptions: Record<Plan, string> = {
+  trial: 'Access for 72 hours after activation.',
+  month: 'Access for 30 days after activation.',
+  lifetime: 'Lifetime access to Pro features.',
 };
-const features = ['Unlimited copies with no tab count limit', 'Tab group support', 'Duplicate URL removal', 'Advanced Markdown formatting'];
+const features = ['Unlimited copying', 'No tab count limit', 'Tab group support', 'Duplicate URL removal', 'Advanced Markdown formatting'];
+const comparison = [
+  ['Daily copies', '3 per day', 'Unlimited'],
+  ['Tabs per copy', 'Up to 20', 'Unlimited'],
+  ['Tab group support', 'Not included', 'Included'],
+  ['Duplicate URL removal', 'Not included', 'Included'],
+  ['Advanced Markdown styles', 'Not included', 'Included'],
+];
 
 export default function Pricing() {
   const [session, setSession] = useState<CheckoutSession | null>(null);
@@ -116,11 +123,19 @@ export default function Pricing() {
 
   return (
     <div className="checkout-pricing">
-      <div className="checkout-intro">
-        <h1>Choose Your Tab Copier Pro Plan</h1>
-        <p>Unlock unlimited copying and all Pro features.</p>
-        <p>Free: 3 copies per day, up to 20 tabs per copy. Pro: no daily copy or tab count limit.</p>
-      </div>
+      <header className="checkout-intro">
+        <p className="checkout-eyebrow">TAB COPIER PRO</p>
+        <h1>Get More Done with Tab Copier Pro</h1>
+        <p>Choose the plan that fits your workflow. Unlock unlimited copying and powerful tab management features.</p>
+      </header>
+
+      <section className="checkout-free" aria-labelledby="free-plan-title">
+        <div>
+          <h2 id="free-plan-title">Currently on the Free plan?</h2>
+          <p>3 copies per day <span aria-hidden="true">·</span> Up to 20 tabs per copy</p>
+        </div>
+        <p>Upgrade to Pro for unlimited copying and advanced features.</p>
+      </section>
 
       {!session && <p className={sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
         {sessionError || 'Preparing your checkout...'}
@@ -153,14 +168,16 @@ export default function Pricing() {
           )}
         </aside>
       )}
+      <section className="checkout-plan-section" aria-labelledby="choose-plan-title">
+      <h2 id="choose-plan-title">Choose Your Plan</h2>
       <div className="checkout-plans">
         {(Object.keys(plans) as Plan[]).map(plan => {
           const pending = resume?.plan === plan;
           return (
-            <article className={pending ? 'checkout-plan checkout-plan-pending' : 'checkout-plan'} key={plan}>
-              <h2>{plans[plan].name}</h2>
+            <article className={`checkout-plan${plan === 'month' ? ' checkout-plan-featured' : ''}${pending ? ' checkout-plan-pending' : ''}`} key={plan}>
+              <h3>{plans[plan].name}</h3>
               <p className="checkout-price">${price(plan)} <small>USD</small></p>
-              <div className="checkout-plan-detail"><p>{planAccess(plan)}</p><p>{details[plan]}</p></div>
+              <div className="checkout-plan-detail"><p>{planDescriptions[plan]}</p><p>One-time payment.</p></div>
               {!resume && <button type="button" disabled={!session || closing}
                 onClick={() => location.assign(`/checkout?plan=${plan}`)}
                 aria-label={`Choose Plan: ${plans[plan].name}`}>Choose Plan</button>}
@@ -168,12 +185,27 @@ export default function Pricing() {
           );
         })}
       </div>
-      <p className="checkout-note">All plans are one-time purchases. No subscriptions or automatic renewals.</p>
+      </section>
       <section className="checkout-features" aria-labelledby="pro-features-title">
-        <h2 id="pro-features-title">Included in every plan</h2>
+        <div className="checkout-section-heading">
+          <h2 id="pro-features-title">Every Pro Plan Includes</h2>
+          <p>All Pro plans include the same features. Only the access duration differs.</p>
+        </div>
         <ul>{features.map(feature => <li key={feature}>{feature}</li>)}</ul>
       </section>
-
+      <section className="checkout-comparison" aria-labelledby="comparison-title">
+        <div className="checkout-section-heading">
+          <h2 id="comparison-title">Free vs Pro</h2>
+          <p>See what changes when you upgrade.</p>
+        </div>
+        <div className="checkout-comparison-scroll">
+          <table>
+            <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
+            <tbody>{comparison.map(([feature, free, pro]) => <tr key={feature}><th scope="row">{feature}</th><td>{free}</td><td>{pro}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+      <p className="checkout-note">All plans are one-time purchases. No subscriptions or automatic renewals.</p>
     </div>
   );
 }
