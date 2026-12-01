@@ -8,7 +8,7 @@ import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import '../checkout/pricing.css';
 
 const details: Record<Plan, string> = {
-  trial: 'One purchase per payment account.',
+  trial: 'One purchase per purchase email. Your PayPal account is not limited.',
   month: 'No automatic renewal.',
   lifetime: 'Pay once, use forever.',
 };
