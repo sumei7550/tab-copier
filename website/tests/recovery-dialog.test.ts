@@ -11,7 +11,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
   const {bindDialogs,permission}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   for(const outcome of ['active','contact','network','verification','service','unexpected','cancel']){
     const nodes=new Map<string,any>(),created:any[]=[];
-    function element(){return {open:false,hidden:false,disabled:false,textContent:'',className:'',attrs:{} as any,children:[] as any[],setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
+    function element(){return {open:false,hidden:false,disabled:false,textContent:'',className:'',value:'',attrs:{} as any,children:[] as any[],classList:{toggle(){}},reportValidity(){return true;},setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
     const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
     let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='';
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async(text:string)=>{copied=text;}}}});
@@ -52,13 +52,19 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.equal(get('recoveryStatus').textContent,'','no repeated steps or submitted-request claim');
       assert.equal(get('recoveryMailOptions').hidden,outcome!=='contact');
       assert.equal(get('recoveryContact').hidden,outcome==='contact');
-      assert.equal(get('recoveryPrimary').textContent,outcome==='contact'?'Contact Us':'Retry');
-      const titles:Record<string,string>={contact:'Unable to Restore Purchase',network:"Couldn't Connect",verification:"Couldn't Verify Your Purchase",service:"Couldn't Restore Your Purchase",unexpected:"Couldn't Restore Your Purchase"};
+      assert.equal(get('recoveryPrimary').textContent,outcome==='contact'?'Contact support instead':'Retry');
+      assert.equal(get('recoveryEmailOptions').hidden,outcome!=='contact');
+      const titles:Record<string,string>={contact:'Restore with your purchase email',network:"Couldn't Connect",verification:"Couldn't Verify Your Purchase",service:"Couldn't Restore Your Purchase",unexpected:"Couldn't Restore Your Purchase"};
       assert.equal(get('recoveryTitle').textContent,titles[outcome]);
       if(outcome==='contact'){
-        assert.equal(get('recoveryIntro').textContent,"We couldn't automatically restore your purchase.\n\nIf you've already purchased Tab Copier Pro, contact us with the email address used for your purchase or your PayPal transaction ID. We'll verify your purchase and help restore your access.");
+        assert.equal(get('recoveryIntro').textContent,"Enter the email you used at checkout. If it has an eligible purchase, we'll send a confirmation link. Open it, then reopen Tab Copier to finish restoring Pro.");
         assert.equal(get('recoveryFallbackHint').textContent,'Email app not opening?');
         assert.equal(get('recoveryCopyTemplate').textContent,'Copy email template');
+        get('recoveryEmail').value='buyer@example.com';
+        const emailRequest=get('recoverySendEmail').onclick();
+        await Promise.resolve();await Promise.resolve();
+        resolveRequest({ok:true,result:{requested:true}});await emailRequest;
+        assert.ok(get('recoveryEmailStatus').textContent.includes('confirmation link'));
         await get('recoveryPrimary').onclick();
         assert.equal(new URL(mailUrl).pathname,'sumei7550@outlook.com');
         assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Purchase Recovery');
@@ -81,7 +87,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         assert.equal(get('recoveryDialog').open,false);assert.equal(loading.open,true);assert.equal(notice.hidden,true);
         await Promise.resolve();await Promise.resolve();
         resolveRequest({ok:true,result:{status:'contact'}});await retry;
-        assert.equal(get('recoveryPrimary').textContent,'Contact Us');assert.equal(notice.hidden,true);
+        assert.equal(get('recoveryPrimary').textContent,'Contact support instead');assert.equal(notice.hidden,true);
       }
     }
   }

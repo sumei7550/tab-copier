@@ -10,7 +10,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql','010_email_recovery.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
@@ -77,6 +77,19 @@ async function recovery(s: Awaited<ReturnType<typeof seed>>) {
   await call('issue_recovery', [id, s.order.id, ticket, 'Sandbox ownership checked']);
   return { id, installation, secret, ticket, refresh };
 }
+
+test('automated recovery mail requires the current session secret and has a daily cap',async()=>{
+  const s=await seed();await paid(s);const r=await recovery(s),emailHash='a'.repeat(64);
+  await assert.rejects(call('reserve_recovery_email',[r.id,'wrong',emailHash]),/UNAUTHORIZED/);
+  assert.equal(await call('reserve_recovery_email',[r.id,r.secret,emailHash]),true);
+  assert.equal(await call('reserve_recovery_email',[r.id,r.secret,emailHash]),false);
+  await db.query("update recovery_email_attempts set created_at=created_at-interval '2 minutes' where session_id=$1",[r.id]);
+  assert.equal(await call('reserve_recovery_email',[r.id,r.secret,emailHash]),true);
+  await db.query("update recovery_email_attempts set created_at=created_at-interval '2 minutes' where session_id=$1",[r.id]);
+  assert.equal(await call('reserve_recovery_email',[r.id,r.secret,emailHash]),true);
+  await db.query("update recovery_email_attempts set created_at=created_at-interval '2 minutes' where session_id=$1",[r.id]);
+  assert.equal(await call('reserve_recovery_email',[r.id,r.secret,emailHash]),false);
+});
 
 test('capture and activation retries create one license and preserve first expiry', async () => {
   const s = await seed(); await paid(s); await paid(s);

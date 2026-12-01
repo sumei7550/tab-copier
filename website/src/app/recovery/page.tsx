@@ -13,7 +13,7 @@ export default function Recovery(){
   useEffect(()=>{
     const value=new URLSearchParams(location.hash.slice(1)).get('ticket');
     if(value){ticket.current=value;history.replaceState(null,'',location.pathname);setReady(true);}
-    else if(!ticket.current)setError('This recovery link is missing or invalid. Open the full link from your support email.');
+    else if(!ticket.current)setError('This recovery link is missing or invalid. Open the full link from your recovery email.');
     // Email-link scanners must not consume recovery links on page load.
   },[]);
 

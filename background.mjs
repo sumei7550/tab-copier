@@ -172,6 +172,11 @@ async function handle(message) {
   }
   if (message.type === 'checkPurchase') return checkPurchase();
   if (message.type === 'restore') {if(!restoreFlight)restoreFlight=restorePurchase().finally(()=>{restoreFlight=undefined;});return restoreFlight;}
+  if (message.type === 'emailRecovery') {
+    const s=await chrome.storage.local.get(['recoveryId','recoverySecret','recoveryExpiresAt']);
+    if(!s.recoveryId||!s.recoverySecret||Date.parse(s.recoveryExpiresAt)<=Date.now())throw new Error('RECOVERY_REQUEST_NOT_FOUND');
+    return api('/api/recovery/email',{recoveryId:s.recoveryId,email:message.email},s.recoverySecret);
+  }
   if (message.type === 'prepareCopy') {
     const current = await state();
     const requested = message.outputSettings || {};
