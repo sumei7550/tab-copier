@@ -1,0 +1,30 @@
+{
+  "collectedAt": "2026-12-01T08:25:03.012Z",
+  "environment": "Local production Next.js with fake Supabase and PayPal APIs; sandbox destination intercepted, not real PayPal",
+  "checks": [
+    {
+      "width": 1440,
+      "firstPurchase": "passed",
+      "pricingResume": "passed",
+      "cancelResume": "passed",
+      "directResume": "passed",
+      "legacyResume": "passed",
+      "invalidOrderError": "passed",
+      "emailFormOnResume": false,
+      "duplicateInternalOrders": false,
+      "horizontalOverflow": false
+    },
+    {
+      "width": 390,
+      "firstPurchase": "passed",
+      "pricingResume": "passed",
+      "cancelResume": "passed",
+      "directResume": "passed",
+      "legacyResume": "passed",
+      "invalidOrderError": "passed",
+      "emailFormOnResume": false,
+      "duplicateInternalOrders": false,
+      "horizontalOverflow": false
+    }
+  ]
+}

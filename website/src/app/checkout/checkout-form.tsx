@@ -25,6 +25,7 @@ export default function CheckoutForm({ resumeEntry = false }: { resumeEntry?: bo
       location.replace(legacyCheckoutPath(location.search, ticket));
       return;
     }
+    if(order){location.replace(orderPath('/checkout/resume',order));return;}
 
     void readCheckout().then(session => {
       if (disposed) return;
@@ -35,7 +36,7 @@ export default function CheckoutForm({ resumeEntry = false }: { resumeEntry?: bo
       } else if (session.kind === 'resume') {
         if (session.confirming) location.replace(paymentResultPath('created', session.orderId));
         else if (session.deadline <= Date.now() || (!order && !resumeEntry && session.plan !== plan)) location.replace(pricingPath);
-        else if (resumeEntry || !order) location.replace(orderPath('/checkout', session.orderId));
+        else if (resumeEntry || !order) location.replace(orderPath('/checkout/resume', session.orderId));
         else setSelection({ plan: session.plan, orderId: session.orderId, savedEmail: session.email ?? undefined, deadline: session.deadline });
       } else if (!resumeEntry && !order && isPlan(plan)) {
         setSelection({ plan });

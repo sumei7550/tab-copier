@@ -1,5 +1,5 @@
-import CheckoutForm from '../checkout-form';
+import ResumePayment from './resume-payment';
 
 export default function ResumeCheckout() {
-  return <CheckoutForm resumeEntry />;
+  return <ResumePayment />;
 }
