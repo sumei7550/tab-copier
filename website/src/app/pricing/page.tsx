@@ -123,21 +123,24 @@ export default function Pricing() {
 
   return (
     <div className="checkout-pricing">
-      <header className="checkout-intro">
-        <p className="checkout-eyebrow">TAB COPIER PRO</p>
-        <h1>Get More Done with Tab Copier Pro</h1>
-        <p>Choose the plan that fits your workflow. Unlock unlimited copying and powerful tab management features.</p>
-      </header>
-
-      <section className="checkout-free" aria-labelledby="free-plan-title">
-        <div>
+      <div className="checkout-hero">
+        <header className="checkout-intro">
+          <p className="checkout-eyebrow">TAB COPIER PRO</p>
+          <h1>Get More Done with Tab Copier Pro</h1>
+          <p>Choose the plan that fits your workflow. Unlock unlimited copying and powerful tab management features.</p>
+        </header>
+        <section className="checkout-free" aria-labelledby="free-plan-title">
+          <p className="checkout-free-label">YOUR STARTING POINT</p>
           <h2 id="free-plan-title">Currently on the Free plan?</h2>
-          <p>3 copies per day <span aria-hidden="true">·</span> Up to 20 tabs per copy</p>
-        </div>
-        <p>Upgrade to Pro for unlimited copying and advanced features.</p>
-      </section>
+          <div className="checkout-free-limits">
+            <p><strong>3</strong><span>copies per day</span></p>
+            <p><strong>20</strong><span>tabs per copy</span></p>
+          </div>
+          <p className="checkout-free-upgrade">Upgrade to Pro for unlimited copying and advanced features.</p>
+        </section>
+      </div>
 
-      {!session && <p className={sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
+      {!session && <p className={sessionError.startsWith('To buy a plan') ? 'checkout-session-guidance' : sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
         {sessionError || 'Preparing your checkout...'}
       </p>}
       {notice && !resume && <p className="checkout-pending" role="status">{notice}</p>}
@@ -169,15 +172,20 @@ export default function Pricing() {
         </aside>
       )}
       <section className="checkout-plan-section" aria-labelledby="choose-plan-title">
-      <h2 id="choose-plan-title">Choose Your Plan</h2>
+      <div className="checkout-plan-heading">
+        <h2 id="choose-plan-title">Choose Your Plan</h2>
+        <p>Full Pro access with every option. Pick the duration that works for you.</p>
+      </div>
       <div className="checkout-plans">
         {(Object.keys(plans) as Plan[]).map(plan => {
           const pending = resume?.plan === plan;
           return (
             <article className={`checkout-plan${plan === 'month' ? ' checkout-plan-featured' : ''}${pending ? ' checkout-plan-pending' : ''}`} key={plan}>
+              <p className="checkout-plan-duration">{plan === 'trial' ? '72 HOURS' : plan === 'month' ? '30 DAYS' : 'FOREVER'}</p>
               <h3>{plans[plan].name}</h3>
               <p className="checkout-price">${price(plan)} <small>USD</small></p>
-              <div className="checkout-plan-detail"><p>{planDescriptions[plan]}</p><p>One-time payment.</p></div>
+              <div className="checkout-plan-detail"><p>{planDescriptions[plan]}</p></div>
+              <p className="checkout-plan-payment">One-time payment</p>
               {!resume && <button type="button" disabled={!session || closing}
                 onClick={() => location.assign(`/checkout?plan=${plan}`)}
                 aria-label={`Choose Plan: ${plans[plan].name}`}>Choose Plan</button>}
