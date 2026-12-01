@@ -34,7 +34,7 @@ export default function Recovery(){
 
   async function copySteps(){
     try{
-      await navigator.clipboard.writeText('Your recovery request is confirmed. In the same Chrome browser and Tab Copier installation, open Extensions, choose Tab Copier, and select Restore purchase. You’re done when Pro is active. Please don’t pay again or uninstall the extension.');
+      await navigator.clipboard.writeText('Your recovery request is confirmed. In the same Chrome browser and Tab Copier installation, open Extensions and choose Tab Copier. Pro should restore automatically. If it still shows Free, select Restore purchase to retry (under Contact Support in older versions). You’re done when Pro is active. Please don’t pay again or uninstall the extension.');
       setCopyFailed(false);setCopyMessage('Instructions copied');
     }catch{setCopyFailed(true);setCopyMessage('Couldn’t copy. Follow the steps above.');}
   }
@@ -49,7 +49,7 @@ export default function Recovery(){
         <h1 id="recovery-title" tabIndex={-1} ref={heading}>{confirmed?'Finish restoring in Tab Copier':'Restore Pro access'}</h1>
         <p className="recovery-intro">{confirmed?'Your request is confirmed. Return to the same Chrome installation to finish restoring Pro.':'Confirm this request to restore Pro on the extension that asked for it. Your plan keeps its original expiration date.'}</p>
         {confirmed?<>
-          <div className="recovery-steps"><h2>What to do next</h2><ol><li><span className="recovery-step-number">1</span><span>In the same Chrome browser, open the <strong>Extensions</strong> menu and choose <strong>Tab Copier</strong>.</span></li><li><span className="recovery-step-number">2</span><span>Select <strong>Restore purchase</strong>. In older versions, find it under <strong>Contact Support</strong>.</span></li></ol><p>When Pro shows as active, you’re done.</p></div>
+          <div className="recovery-steps"><h2>What to do next</h2><ol><li><span className="recovery-step-number">1</span><span>In the same Chrome browser, open the <strong>Extensions</strong> menu and choose <strong>Tab Copier</strong>.</span></li><li><span className="recovery-step-number">2</span><span>Pro should restore automatically when the extension opens.</span></li><li><span className="recovery-step-number">3</span><span>If it still shows Free, select <strong>Restore purchase</strong> to retry. In older versions, find it under <strong>Contact Support</strong>.</span></li></ol><p>When Pro shows as active, you’re done.</p></div>
           <div className="recovery-actions"><button type="button" className="recovery-copy" onClick={copySteps}>Copy instructions</button>{copyMessage&&<span className={'recovery-copy-status'+(copyFailed?' is-error':'')} role={copyFailed?'alert':'status'} aria-live="polite">{copyMessage}</span>}</div>
         </>:<>
           {error&&<p className="recovery-error" role="alert">{error}</p>}
