@@ -50,8 +50,8 @@ body {
 .filter-row { margin-bottom: 8px; }
 #filterInput { width: 100%; padding: 7px 9px; border: 1px solid #dadce0; border-radius: 6px; font: inherit; }
 .title {
-  font-weight: 500;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 18px;
   color: #1e1e1e;
   flex-shrink: 0;
   display: inline-flex;
