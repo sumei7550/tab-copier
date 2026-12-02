@@ -81,6 +81,9 @@ test('recent PayPal event scan follows only trusted pagination and rejects incom
   assert.equal(count, 2);
   assert.deepEqual(processed, ['EVT123', 'EVT456']);
   assert.match(visited[0], /start_time=2026-11-25/);
+  assert.match(visited[0], /start_time=2026-11-25T00%3A00%3A00Z/);
+  assert.match(visited[0], /end_time=2026-12-02T00%3A00%3A00Z/);
+  assert.doesNotMatch(visited[0], /\.000Z/);
   assert.equal(visited[1], '/v1/notifications/webhooks-events?page=2');
   assert.throws(() => nextPayPalEventsPath([{ rel: 'next', href: 'https://evil.example/v1/notifications/webhooks-events' }]), /INVALID_PAYPAL_PAGE/);
   let pages = 0;

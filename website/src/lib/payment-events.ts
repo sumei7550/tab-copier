@@ -65,8 +65,8 @@ export async function scanRecentPaymentEvents(
   paypal: PaymentEventActions['paypal'], onEvent: (event: PaymentEvent) => Promise<void>, now = Date.now(),
 ): Promise<number> {
   const query = new URLSearchParams({
-    start_time: new Date(now - 7 * 86_400_000).toISOString(),
-    end_time: new Date(now).toISOString(),
+    start_time: new Date(now - 7 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    end_time: new Date(now).toISOString().replace(/\.\d{3}Z$/, 'Z'),
     page_size: '100',
   });
   let path: string | null = '/v1/notifications/webhooks-events?' + query;
