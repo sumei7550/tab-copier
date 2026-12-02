@@ -17,7 +17,16 @@ async function request(access_token:string,path:string,method='GET',data?:unknow
     Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json',
     ...(requestId ? { 'PayPal-Request-Id': requestId } : {}),
   }, body: data === undefined ? undefined : JSON.stringify(data), cache: 'no-store', signal: AbortSignal.timeout(20_000) });
-  if (!response.ok) throw new ApiError(path.startsWith('/v1/reporting/')&&response.status===403?'PAYPAL_REPORTING_FORBIDDEN':'PAYPAL_REQUEST_FAILED', 502);
+  if (!response.ok) {
+    const failure = await response.json().catch(() => null);
+    console.error('PayPal API request failed', {
+      route: path.split('?')[0], status: response.status,
+      name: typeof failure?.name === 'string' ? failure.name : undefined,
+      issue: typeof failure?.details?.[0]?.issue === 'string' ? failure.details[0].issue : undefined,
+      debugId: typeof failure?.debug_id === 'string' ? failure.debug_id : undefined,
+    });
+    throw new ApiError(path.startsWith('/v1/reporting/')&&response.status===403?'PAYPAL_REPORTING_FORBIDDEN':'PAYPAL_REQUEST_FAILED', 502);
+  }
   return response.status === 204 ? null : response.json();
 }
 export function paypalClient(){
