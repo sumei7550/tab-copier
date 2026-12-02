@@ -134,7 +134,7 @@ export function bindDialogs(onChange=()=>{}) {
       else throw new Error('INVALID_RESPONSE');
     }catch(e){
       status.classList.add('is-error');
-      status.textContent=e.message==='RATE_LIMITED'?'Too many requests. Please try again later.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
+      status.textContent=e.message==='RATE_LIMITED'?'Please wait a minute before retrying this address. If you tried it several times today, try tomorrow or contact support.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
     }finally{button.disabled=false;button.textContent='Find purchase and send link';}
   };
   $('mailBtn').textContent=contactButton;

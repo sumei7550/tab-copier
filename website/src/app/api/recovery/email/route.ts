@@ -7,7 +7,7 @@ import {sendRecoveryEmail} from '@/lib/recovery-email';
 export const runtime='nodejs';
 export const maxDuration=60;
 export const POST=route(async req=>{
-  await rateLimit(req,'recovery-email',5);
+  await rateLimit(req,'recovery-email',10);
   const input=await body(req),recoveryId=input?.recoveryId,rawEmail=input?.email;
   if(!uuid(recoveryId))throw new ApiError('INVALID_RECOVERY_INPUT');
   let email:string;try{email=purchaseEmail(rawEmail);}catch{throw new ApiError('INVALID_PURCHASE_EMAIL');}
