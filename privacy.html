@@ -99,12 +99,12 @@
   <!-- English -->
   <div id="lang-en" class="lang-block active">
     <h1>Privacy Policy</h1>
-    <div class="meta">Extension: Tab Copier &nbsp;·&nbsp; Last updated: November 27, 2026</div>
+    <div class="meta">Extension: Tab Copier &nbsp;·&nbsp; Last updated: December 2, 2026</div>
 
     <h2>Data Collection</h2>
     <p>Tab Copier does not collect an account, and it does not transmit tab titles, URLs, page content, or the text you copy. That information stays in your browser.</p>
     <p>For the daily free copy allowance, the extension sends the local date, the number of free copies used, and the reset time to the Tab Copier API. A signed site cookie remembers the allowance in the same browser profile until local midnight.</p>
-    <p>The extension sends pseudonymous usage events to Mixpanel so we can see which features are used. Each event can include a random identifier, your operating system, the extension version, your Chrome UI language, and details such as the output format and Markdown list style, whether all windows are included, whether tabs were selected, whether the preview refresh button or support link was clicked, how many tabs were selected or copied, and whether a filter was active. The words you type into the filter are not included. The request IP address is shared with Mixpanel for country and location inference.</p>
+    <p>The extension sends pseudonymous usage events to Mixpanel so we can see which features are used. Events can include a random identifier, your operating system, the extension version, your Chrome UI language, output settings, selected or copied tab counts, and purchase or recovery action and result categories. Email addresses, order IDs, recovery links, tab titles, URLs, copied text, and filter words are not included. The request IP address is shared with Mixpanel for country and location inference.</p>
 
     <h2>Permissions</h2>
     <p><code>tabs</code>: Used to read the titles and URLs of tabs in order to build the copy text shown in the popup. Those titles and URLs never leave your browser.</p>
@@ -118,7 +118,7 @@
     <p>Tab Copier stores copy preferences (such as output format and cleanup options) and a random analytics identifier in <code>chrome.storage.local</code> on your device. It never stores your tab titles, URLs, or copied content.</p>
 
     <h2>Purchases and Recovery (1.3 Sandbox)</h2>
-    <p>The sandbox website stores a purchase contact email, the payer email returned by verified PayPal payments, plan, order and PayPal transaction identifiers, payment status, license dates, and a random extension installation identifier in Supabase. The website and APIs run on Vercel; PayPal handles payment. Manual recovery stores requests and operator review notes. Contact emails are unverified, are not sent to Mixpanel, and are not used for marketing. The sandbox sends no automatic email. Contact sumei7550@outlook.com for purchase-data questions or correction/deletion requests; ownership checks apply.</p>
+    <p>The sandbox website stores a purchase contact email, the payer email returned by verified PayPal payments, plan, order and PayPal transaction identifiers, payment status, license dates, and a random extension installation identifier in Supabase. The website and APIs run on Vercel; PayPal handles payment. Recovery stores requests and operator review notes. Resend sends recovery confirmation emails to eligible purchase addresses. Contact emails are not sent to Mixpanel or used for marketing. The website sends anonymous page and purchase or recovery outcome events to Mixpanel without query parameters, email addresses, order IDs, or recovery links. Contact sumei7550@outlook.com for purchase-data questions or correction/deletion requests; ownership checks apply.</p>
 
     <h2>Contact</h2>
     <p>For privacy-related questions, please open an issue at:<br />
@@ -129,12 +129,12 @@
   <!-- Chinese -->
   <div id="lang-zh" class="lang-block">
     <h1>隐私政策</h1>
-    <div class="meta">扩展程序：Tab Copier &nbsp;·&nbsp; 最后更新：2026年11月27日</div>
+    <div class="meta">扩展程序：Tab Copier &nbsp;·&nbsp; 最后更新：2026年12月2日</div>
 
     <h2>数据收集</h2>
     <p>Tab Copier 不收集账号，也不会传输标签页标题、URL、页面内容或你复制的文本。这些信息只留在你的浏览器里。</p>
     <p>为了记录每日免费次数，扩展会向 Tab Copier 服务发送本地日期、已用免费次数和重置时间。官网使用签名 Cookie 在同一浏览器配置中保存记录，直到本地午夜。</p>
-    <p>扩展会向 Mixpanel 发送带随机标识的使用事件，用来了解功能是否被使用。每条事件可能包含操作系统、扩展版本、Chrome 界面语言，以及输出格式和 Markdown 列表样式、是否启用所有窗口、标签选择操作、是否点击预览刷新按钮或支持链接、选择或复制了多少个标签、筛选框是否有内容等细节。筛选框里输入的文字不会上传。请求会把 IP 地址发送给 Mixpanel，用于推断国家和地理位置。</p>
+    <p>扩展会向 Mixpanel 发送带随机标识的使用事件，用来了解功能是否被使用。事件可能包含操作系统、扩展版本、Chrome 界面语言、输出设置、选择或复制的标签数量，以及购买和恢复操作及结果类别。邮箱、订单号、恢复链接、标签标题和 URL、复制内容、筛选词不会上传。请求会把 IP 地址发送给 Mixpanel，用于推断国家和地理位置。</p>
 
     <h2>权限用途</h2>
     <p><code>tabs</code>：用于读取标签页标题和 URL，以便在弹出窗口中生成复制内容。标题和 URL 不会离开你的浏览器。</p>
@@ -148,7 +148,7 @@
     <p>Tab Copier 使用设备上的 <code>chrome.storage.local</code> 保存复制偏好（如输出格式和清理选项）以及一个随机统计标识，不会保存标签页标题、URL 或复制内容。</p>
 
     <h2>购买与恢复（1.3 沙盒）</h2>
-    <p>沙盒网站在 Supabase 保存购买联系邮箱、PayPal 返回的付款邮箱、套餐、订单与 PayPal 交易标识、付款状态、授权时间和随机插件安装标识。网站及接口运行于 Vercel，PayPal 处理付款。人工恢复还保存申请及核查备注。联系邮箱未经验证，不发送给 Mixpanel，也不用于营销；沙盒不发送自动邮件。购买数据查询、更正或删除请求可联系 sumei7550@outlook.com，处理前需核实订单归属。</p>
+    <p>沙盒网站在 Supabase 保存购买联系邮箱、PayPal 返回的付款邮箱、套餐、订单与 PayPal 交易标识、付款状态、授权时间和随机插件安装标识。网站及接口运行于 Vercel，PayPal 处理付款。恢复流程保存申请及核查备注，Resend 向符合条件的购买邮箱发送恢复确认邮件。联系邮箱不发送给 Mixpanel，也不用于营销。官网向 Mixpanel 发送匿名页面、购买和恢复结果事件，不包含查询参数、邮箱、订单号或恢复链接。购买数据查询、更正或删除请求可联系 sumei7550@outlook.com，处理前需核实订单归属。</p>
 
     <h2>联系方式</h2>
     <p>如有隐私相关问题，请通过以下 GitHub 地址联系：<br />

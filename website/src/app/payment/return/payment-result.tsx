@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { pollPayment } from '@/lib/payment-poll';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
+import {trackWeb} from '@/lib/web-analytics';
 import './receipt.css';
 
 const copy = {
@@ -27,6 +28,13 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
   const [status, setStatus] = useState<ReceiptState>('checking');
   const [orderId, setOrderId] = useState<string>();
   const [canResume, setCanResume] = useState(false);
+  const trackedStatus=useRef<ReceiptState|undefined>(undefined);
+
+  useEffect(()=>{
+    if(status==='checking'||trackedStatus.current===status)return;
+    trackedStatus.current=status;
+    trackWeb('web_payment_status_viewed',{status});
+  },[status]);
 
   useEffect(() => {
     const controller = new AbortController();

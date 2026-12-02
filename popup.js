@@ -168,8 +168,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('formatSelect').onchange=async()=>{await save({format:$('formatSelect').value});track('Format Changed',{format:settings.format});};
   $('markdownStyleSelect').onchange=async()=>{const value=$('markdownStyleSelect').value;await save({markdownStyle:value});track('Markdown Style Changed',{markdown_style:value});};
   $('dedupToggle').onchange=async()=>{const enabled=$('dedupToggle').checked;await save({removeDuplicates:enabled});track('Deduplication Changed',{enabled});};
-  $('includeGroupName').onchange=()=>save({includeGroupName:$('includeGroupName').checked});
-  $('preserveGroups').onchange=()=>save({preserveGroups:$('preserveGroups').checked});
+  $('includeGroupName').onchange=async()=>{const enabled=$('includeGroupName').checked;await save({includeGroupName:enabled});track('Group Title Changed',{enabled});};
+  $('preserveGroups').onchange=async()=>{const enabled=$('preserveGroups').checked;await save({preserveGroups:enabled});track('Group Structure Changed',{enabled});};
   $('filterInput').oninput=render;$('refreshPreviewBtn').onclick=()=>{render();track('Preview Refresh Clicked');};
   $('selectAllBtn').onclick=()=>{const v=visible(),all=v.every(tab=>selected.has(tab.id));v.forEach(tab=>all?selected.delete(tab.id):selected.add(tab.id));render();track('Tab Selection Bulk Changed',{action:all?'deselect_all':'select_all'});};
   $('upgradeBtn').onclick=dialogs.upgrade;$('contactBtn').onclick=dialogs.contact;

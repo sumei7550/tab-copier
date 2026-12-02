@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { readCheckout } from '@/lib/checkout-client';
 import { isPlan, planAccess, plans, price, type Plan } from '@/lib/plans';
 import { legacyCheckoutPath, orderPath, paymentResultPath, pricingPath } from '@/lib/purchase-routes';
+import {trackWeb} from '@/lib/web-analytics';
 import './pricing.css';
 
 type Selection = { plan: Plan; orderId?: string; savedEmail?: string; deadline?: number };
@@ -76,6 +77,7 @@ export default function CheckoutForm({ resumeEntry = false }: { resumeEntry?: bo
       });
       const result = await response.json();
       if (response.ok) {
+        trackWeb('web_paypal_redirected',{plan:selection.plan});
         location.assign(result.approvalUrl);
         return;
       }

@@ -51,6 +51,7 @@ export function bindDialogs(onChange=()=>{}) {
   loading.addEventListener('cancel',event=>{event.preventDefault();if(!$('restoreCancel').hidden)$('restoreCancel').onclick?.();});
   function openRecoveryGuide(mode='manual'){
     const manual=mode==='manual';
+    track('Recovery Guide Opened',{mode});
     restoreNotice.hidden=true;
     const [title,intro]=restoreMessages[mode];
     $('recoveryTitle').textContent=title;
@@ -127,13 +128,15 @@ export function bindDialogs(onChange=()=>{}) {
     const field=$('recoveryEmail'),status=$('recoveryEmailStatus'),button=$('recoverySendEmail');
     if(!field.reportValidity())return;
     button.disabled=true;button.textContent='Checking…';status.textContent='';status.classList.remove('is-error');
+    track('Recovery Email Requested');
     try{
       await permission();const result=await send('emailRecovery',{email:field.value.trim()});
-      if(result.sent===true)status.textContent='Recovery link sent. Check this email address and its spam folder, then open the link to confirm.';
-      else if(result.sent===false){status.textContent='No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');}
+      if(result.sent===true){status.textContent='Recovery link sent. Check this email address and its spam folder, then open the link to confirm.';track('Recovery Email Result',{result:'sent'});}
+      else if(result.sent===false){status.textContent='No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');track('Recovery Email Result',{result:'not_found'});}
       else throw new Error('INVALID_RESPONSE');
     }catch(e){
       status.classList.add('is-error');
+      track('Recovery Email Result',{result:e.message==='RATE_LIMITED'?'rate_limited':e.message==='EMAIL_UNAVAILABLE'?'unavailable':'error'});
       status.textContent=e.message==='RATE_LIMITED'?'Please wait a minute before retrying this address. If you tried it several times today, try tomorrow or contact support.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
     }finally{button.disabled=false;button.textContent='Find purchase and send link';}
   };
@@ -169,7 +172,7 @@ export function bindDialogs(onChange=()=>{}) {
       }else openRecoveryGuide('service');
     }catch(e){
       closeLoading();if(cancelled)return;
-      openRecoveryGuide(restoreErrorMode(e));
+      const mode=restoreErrorMode(e);track('Restore Purchase Result',{status:mode});openRecoveryGuide(mode);
     }
     finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:label('restore');}}
   }

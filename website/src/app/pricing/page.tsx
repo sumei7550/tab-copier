@@ -5,6 +5,7 @@ import { loadCheckout, readCheckout, orderDeadline, type CheckoutSession } from 
 import { terminalPaymentStates } from '@/lib/payment-poll';
 import { plans, type Plan, price } from '@/lib/plans';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
+import {trackWeb} from '@/lib/web-analytics';
 import '../checkout/pricing.css';
 
 const planDescriptions: Record<Plan, string> = {
@@ -176,7 +177,7 @@ export default function Pricing() {
               <div className="checkout-plan-detail"><p>{planDescriptions[plan]}</p></div>
               <p className="checkout-plan-payment">One-time payment</p>
               {!resume && <button type="button" disabled={!session || closing}
-                onClick={() => location.assign(`/checkout?plan=${plan}`)}
+                onClick={() => {trackWeb('web_plan_selected',{plan});location.assign(`/checkout?plan=${plan}`);}}
                 aria-label={`Choose Plan: ${plans[plan].name}`}>Choose Plan</button>}
             </article>
           );
