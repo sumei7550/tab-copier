@@ -12,7 +12,7 @@ export async function sendRecoveryEmail(to:string,url:string){
       body:JSON.stringify({
         from:'Tab Copier <recovery@notify.tokentint.xyz>',to:[to],
         reply_to:'sumei7550@outlook.com',
-        subject:'Confirm your Tab Copier Pro recovery',
+        subject:'Restore your Tab Copier Pro access',
         text:content.text,
         html:content.html
       }),cache:'no-store',signal:AbortSignal.timeout(15_000)

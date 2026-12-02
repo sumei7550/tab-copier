@@ -33,19 +33,17 @@ export default function Recovery(){
 
   return <section className={'recovery-page'+(confirmed?' is-confirmed':'')} aria-labelledby="recovery-title">
     <div className="recovery-card">
-      <div className="recovery-topline"><span className="recovery-product">Tab Copier Pro</span><span className="recovery-stage">{confirmed?'Step 2 of 2':'Step 1 of 2'}</span></div>
-      <div className="recovery-progress" aria-hidden="true"><span/><span className={confirmed?'is-complete':''}/></div>
+      <div className="recovery-topline"><span className="recovery-product">Tab Copier Pro</span></div>
       <div className="recovery-content">
         <div className={'recovery-icon'+(confirmed?' is-success':'')} aria-hidden="true">{confirmed?<svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>:<svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 5v3.8h3.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>}</div>
-        <p className="recovery-kicker">{confirmed?'Request confirmed':'Purchase recovery'}</p>
-        <h1 id="recovery-title" tabIndex={-1} ref={heading}>{confirmed?'Finish restoring in Tab Copier':'Restore Pro access'}</h1>
-        <p className="recovery-intro">{confirmed?'Your request is confirmed. Return to the same Chrome installation to finish restoring Pro.':'Confirm this request to restore Pro on the extension that asked for it. Your plan keeps its original expiration date.'}</p>
+        <p className="recovery-kicker">{confirmed?'Recovery confirmed':'Purchase recovery'}</p>
+        <h1 id="recovery-title" tabIndex={-1} ref={heading}>{confirmed?'Open Tab Copier to restore Pro':'Confirm purchase recovery'}</h1>
+        <p className="recovery-intro">{confirmed?'Open Tab Copier in the same Chrome browser. Pro will restore automatically when the extension opens.':'Confirm the recovery request from your Tab Copier extension. Your plan keeps its original expiration date.'}</p>
         {confirmed?<>
-          <div className="recovery-steps"><h2>What to do next</h2><ol><li><span className="recovery-step-number">1</span><span>In the same Chrome browser, open the <strong>Extensions</strong> menu and choose <strong>Tab Copier</strong>.</span></li><li><span className="recovery-step-number">2</span><span>Pro should restore automatically when the extension opens.</span></li><li><span className="recovery-step-number">3</span><span>If it still shows Free, open <strong>More (⋯)</strong> in the top-right corner of Tab Copier and select <strong>Restore purchase</strong> to retry.</span></li></ol><p>When Pro shows as active, you’re done.</p></div>
+          <div className="recovery-next"><h2>Still showing Free?</h2><p>In Tab Copier, open <strong>More (⋯)</strong> in the top-right corner and select <strong>Restore purchase</strong> to retry.</p></div>
         </>:<>
           {error&&<p className="recovery-error" role="alert">{error}</p>}
           <button type="button" className="recovery-primary" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':'Confirm recovery'}<span aria-hidden="true">→</span></button>
-          <p className="recovery-action-note">This confirms your request. You’ll finish the restore in the extension.</p>
         </>}
       </div>
       <div className="recovery-footer"><span>{confirmed?'Keep the extension installed until Pro is active.':'Having trouble with the link? You don’t need to pay again.'}</span><a href={supportHref}>Contact Support <span aria-hidden="true">↗</span></a></div>
