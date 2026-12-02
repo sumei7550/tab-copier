@@ -13,11 +13,11 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     const nodes=new Map<string,any>(),created:any[]=[];
     function element(){const classes=new Set<string>();return {open:false,hidden:false,disabled:false,textContent:'',className:'',value:'',attrs:{} as any,children:[] as any[],classList:{toggle(name:string,on:boolean){on?classes.add(name):classes.delete(name);},add(name:string){classes.add(name);},remove(name:string){classes.delete(name);},contains(name:string){return classes.has(name);}},reportValidity(){return true;},setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
     const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
-    let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='';
+    let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='',closeCount=0,closeLater:(()=>void)|undefined;
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async(text:string)=>{copied=text;}}}});
     (globalThis as any).document={getElementById:get,createElement(){const node=element();created.push(node);return node;},querySelector:()=>get('footer')};
     (globalThis as any).chrome={i18n:{getUILanguage:()=> 'zh-CN'},permissions:{contains:async()=>true},tabs:{create:async({url}:any)=>{mailUrl=url;}},runtime:{sendMessage:async(message:any)=>{if(message.type==='state')return {ok:true,result:{supportId:'TC-test-install'}};requests++;return new Promise(resolve=>{resolveRequest=resolve;});}}};
-    const dialogs=bindDialogs(async()=>{updates++;});dialogs.upgrade();
+    const dialogs=bindDialogs(async()=>{updates++;},()=>{closeCount++;},(callback:()=>void,delay:number)=>{assert.equal(delay,3000);closeLater=callback;return 0;});dialogs.upgrade();
     assert.equal(get('plansBtn').textContent,'See Plans');
     assert.equal(get('proClose').textContent,'Continue with Free');
     assert.equal(get('mailBtn').textContent,'Contact Us');
@@ -63,12 +63,19 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         resolveRequest({ok:true,result:{sent:false}});await emailRequest;
         assert.equal(get('recoveryEmailStatus').textContent,'No recoverable purchase found for this email address. Check the address above or contact support.');
         assert.equal(get('recoveryEmailStatus').classList.contains('is-error'),true);
+        assert.equal(closeLater,undefined,'an unsuccessful lookup must keep the popup open');
         const matchingRequest=get('recoverySendEmail').onclick();
         await Promise.resolve();await Promise.resolve();
         resolveRequest({ok:true,result:{sent:true}});await matchingRequest;
         assert.ok(get('recoveryEmailStatus').textContent.startsWith('Recovery link sent.'));
         assert.equal(get('recoveryEmailStatus').classList.contains('is-error'),false);
         assert.equal(get('recoveryEmail').value,'buyer@example.com','keep the address visible so the user can check for typos');
+        assert.equal(get('recoveryDialog').open,true,'show the sent confirmation before closing');
+        assert.equal(closeCount,0);
+        assert.ok(closeLater,'a successful send schedules popup closure');
+        (closeLater as ()=>void)();
+        assert.equal(get('recoveryDialog').open,false);
+        assert.equal(closeCount,1);
         get('recoveryContact').onclick();
         assert.equal(get('recoveryDialog').open,false);
         assert.equal(get('supportDialog').open,true);

@@ -81,9 +81,13 @@ node --env-file=.env.local --experimental-strip-types scripts/issue-recovery.mjs
 node --env-file=.env.local scripts/check-config.mjs
 ```
 
+## 支付事件补偿（沙盒）
+
+在现有 001–011 迁移之后执行 `012_revoke_state_ordering.sql`，防止乱序退款通知将 `reversed` 状态降回 `refunded`。在 Vercel 服务端环境设置独立的 `CRON_SECRET`，部署网站后启用每日一次的 `/api/cron/reconcile-payments`。它重取数据库中尚未处理的 PayPal 事件，并扫描最近 7 天的 PayPal 通知，找回未送达的成功、退款和撤销事件；完整步骤和限制见 `../docs/1.3/PAYMENT_RECONCILIATION.md`。无需重新构建或重装插件。
+
 ## 尚未实现，不得称为完整 1.3
 
-正式收费开关、争议事件/部分退款细分处理、定时对账与失败事件恢复、完整续购规则、确认后的老用户迁移、完整多语言/生产隐私披露、真实 Chrome 和远程支付联调。这些仍按 docs/1.3 计划推进。
+正式收费开关、争议事件/部分退款细分处理、超过 7 天的支付事件人工对账、完整续购规则、确认后的老用户迁移、完整多语言/生产隐私披露、真实 Chrome 和远程支付联调。这些仍按 docs/1.3 计划推进。定时补偿代码通过本地测试不等于远程任务已启用。
 
 当前离线/单设备是沙盒建议默认值，未替用户确认最终权益。体验重复付款转 review，需人工退款流程，目前只实现阻止重复授权，尚未实现自动退款。
 

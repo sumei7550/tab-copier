@@ -13,7 +13,7 @@ test('opening popup automatically activates a paid purchase and updates controls
   let data:any={schema13:true,installationId:'install',purchaseId:'purchase',pollToken:'private',markdownStyle:'ordered',removeDuplicates:true},handler:any;
   const listeners:any[]=[],calls:string[]=[];
   (globalThis as any).chrome={
-    storage:{onChanged:{addListener(fn:any){listeners.push(fn);}},local:{async get(){return structuredClone(data);},async set(values:any){Object.assign(data,structuredClone(values));for(const fn of listeners)fn(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,{newValue:v}])),'local');},async remove(keys:any){for(const key of [keys].flat())delete data[key];}}},
+    storage:{onChanged:{addListener(fn:any){listeners.push(fn);}},local:{async get(keys?:string|string[]){if(keys===undefined||keys===null)return structuredClone(data);const names=typeof keys==='string'?[keys]:keys;return structuredClone(Object.fromEntries(names.filter(key=>Object.hasOwn(data,key)).map(key=>[key,data[key]])));},async set(values:any){Object.assign(data,structuredClone(values));for(const fn of listeners)fn(Object.fromEntries(Object.entries(values).map(([k,v])=>[k,{newValue:v}])),'local');},async remove(keys:any){for(const key of [keys].flat())delete data[key];}}},
     runtime:{id:'extension',getURL:(s:string)=>'chrome-extension://extension/'+s,onMessage:{addListener(fn:any){handler=fn;}},onInstalled:{addListener(){}}},
     alarms:{async create(){},async clear(){},onAlarm:{addListener(){}}},tabs:{async create(){throw Error('no checkout required');}},
     contextMenus:{create(){},onClicked:{addListener(){}}}

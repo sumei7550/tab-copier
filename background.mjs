@@ -154,7 +154,7 @@ async function restorePurchase() {
 async function handle(message) {
   await initialize();
   if (message.type === 'state') {
-    const s = await chrome.storage.local.get(['purchaseId', 'refreshToken', 'recoveryId', 'recoverySecret', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
+    const s = await chrome.storage.local.get(['purchaseId', 'refreshToken', 'recoveryId', 'recoverySecret', 'recoveryExpiresAt', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
     const cached=await state();
     if(s.recoveryId&&s.recoverySecret&&Date.parse(s.recoveryExpiresAt)>Date.now())redeemInBackground();
     else if(s.purchaseId&&!s.refreshToken&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});

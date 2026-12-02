@@ -28,7 +28,7 @@ export async function send(type,data={}) { const r=await chrome.runtime.sendMess
 // Required host permission is declared at build time. Never trigger a runtime
 // prompt here: moving focus away can destroy the popup before restore starts.
 export async function permission() { const origin=new URL(config.apiBase).origin+'/*';if(!await chrome.permissions.contains({origins:[origin]}))throw new Error('PERMISSION_DENIED'); }
-export function bindDialogs(onChange=()=>{}) {
+export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), scheduleClose=setTimeout) {
   const $=id=>document.getElementById(id), result=t=>{$('supportStatus').textContent=t;};
   const track=(event,properties={})=>{if(typeof TabCopierAnalytics!=='undefined')void TabCopierAnalytics.track(event,properties);};
   const pro=$('proDialog'),support=$('supportDialog'),recovery=$('recoveryDialog'),loading=$('restoreLoading');
@@ -44,7 +44,7 @@ export function bindDialogs(onChange=()=>{}) {
   restoreNotice.append(restoreStatus);
   const footer=document.querySelector('.footer');
   if(footer)footer.append(restoreNotice);else $('restorePurchaseBtn').after(restoreNotice);
-  let active=false,restoring=false,successTimer;
+  let active=false,restoring=false,successTimer,recoveryCloseTimer;
   $('restoreLoadingText').textContent='Restoring your purchase...';
   $('restoreSlowHint').textContent='This is taking longer than usual. You can stop waiting.';
   $('restoreCancel').textContent='Stop waiting';
@@ -68,6 +68,7 @@ export function bindDialogs(onChange=()=>{}) {
   $('proTitle').textContent='Tab Copier Pro';$('proDescription').textContent=proDescription;$('plansBtn').textContent=label('viewPlans');$('proClose').textContent=label('cancel');
   $('proClose').onclick=()=>pro.close();$('supportTitle').textContent=label('contact');$('supportIntro').textContent=label('supportIntro');
   $('supportFallbackHint').textContent='Email app not opening?';
+  recovery.addEventListener('close',()=>clearTimeout(recoveryCloseTimer));
   $('recoveryClose').setAttribute('aria-label','Close');$('recoveryClose').title='Close';$('recoveryClose').onclick=()=>recovery.close();
   $('recoveryContact').textContent='Contact support';
   $('recoveryContact').onclick=()=>showSupport(true);
@@ -131,7 +132,11 @@ export function bindDialogs(onChange=()=>{}) {
     track('Recovery Email Requested');
     try{
       await permission();const result=await send('emailRecovery',{email:field.value.trim()});
-      if(result.sent===true){status.textContent='Recovery link sent. Check this email address and its spam folder, then open the link to confirm.';track('Recovery Email Result',{result:'sent'});}
+      if(result.sent===true){
+        status.textContent='Recovery link sent. Check this email address and its spam folder, then open the link to confirm.';
+        track('Recovery Email Result',{result:'sent'});
+        recoveryCloseTimer=scheduleClose(()=>{if(recovery.open){recovery.close();closePopup();}},3000);
+      }
       else if(result.sent===false){status.textContent='No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');track('Recovery Email Result',{result:'not_found'});}
       else throw new Error('INVALID_RESPONSE');
     }catch(e){

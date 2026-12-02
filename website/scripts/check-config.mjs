@@ -1,5 +1,5 @@
 import { createPrivateKey } from 'node:crypto';
-const required = ['PAYPAL_ENV','APP_URL','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET','PAYPAL_MERCHANT_ID','PAYPAL_WEBHOOK_ID','SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','TOKEN_DERIVATION_SECRET','ENTITLEMENT_PRIVATE_KEY','ENTITLEMENT_KEY_ID'];
+const required = ['PAYPAL_ENV','APP_URL','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET','PAYPAL_MERCHANT_ID','PAYPAL_WEBHOOK_ID','SUPABASE_URL','SUPABASE_SERVICE_ROLE_KEY','TOKEN_DERIVATION_SECRET','ENTITLEMENT_PRIVATE_KEY','ENTITLEMENT_KEY_ID','CRON_SECRET'];
 let failures = 0;
 for (const name of required) { const ok = !!process.env[name]; if (!ok) failures++; console.log(`${name}: ${ok ? '已配置' : '缺失'}`); }
 if (process.env.PAYPAL_ENV && process.env.PAYPAL_ENV !== 'sandbox') { failures++; console.log('此版本禁止 Live'); }

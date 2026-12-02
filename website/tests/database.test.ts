@@ -10,7 +10,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql','010_email_recovery.sql','011_recovery_lookup_limits.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql','010_email_recovery.sql','011_recovery_lookup_limits.sql','012_revoke_state_ordering.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
@@ -144,6 +144,14 @@ test('refund revokes existing credentials and late success cannot restore them',
   await call('revoke_order', [r.rows[0].provider_order_id, 'refunded']);
   await assert.rejects(call('refresh_activation', [s.refresh, s.installation]), /REVOKED/);
   await assert.rejects(paid(s), /REVOKED/);
+});
+test('replayed refund cannot downgrade a reversed order', async () => {
+  const s = await seed(); await paid(s); await activate(s);
+  assert.equal(await call('revoke_order', [s.provider, 'reversed']), true);
+  assert.equal(await call('revoke_order', [s.provider, 'refunded']), true);
+  const result = await db.query<{status:string}>('select status from orders where id=$1', [s.order.id]);
+  assert.equal(result.rows[0].status, 'reversed');
+  await assert.rejects(call('refresh_activation', [s.refresh, s.installation]), /REVOKED/);
 });
 test('manual recovery requires confirmation AND the requesting installation secret', async () => {
   const s = await seed(); await paid(s); const original = await activate(s); const r = await recovery(s);
