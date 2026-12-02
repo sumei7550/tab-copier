@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/reconcile-payments", "schedule": "0 3 * * *" },
-    { "path": "/api/cron/sandbox-refund-check", "schedule": "0 3 2 12 *" }
+    { "path": "/api/cron/reconcile-payments", "schedule": "0 3 * * *" }
   ]
 }
