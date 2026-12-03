@@ -35,14 +35,17 @@ export default function Pricing() {
   const initialization = useRef<Promise<CheckoutSession> | null>(null);
   const submitting = useRef(false);
   const expiredAttempt = useRef<string | null>(null);
+  const ticketEntry = useRef<boolean | null>(null);
 
   useEffect(() => {
     let disposed = false;
+    ticketEntry.current ??= new URLSearchParams(location.hash.slice(1)).has('ticket');
     // Strict Mode can replay effects. Exchange the one-time ticket only once.
     initialization.current ??= loadCheckout();
     initialization.current.then(next => {
       if (disposed) return;
-      if (next.kind === 'result') location.replace(paymentResultPath(next.status, next.orderId));
+      if (next.kind === 'result' && ticketEntry.current) location.replace(paymentResultPath(next.status, next.orderId));
+      else if (next.kind === 'result') setPublicAccess(true);
       else {
         setNow(Date.now());
         setSession(next);
