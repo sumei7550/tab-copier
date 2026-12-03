@@ -2,6 +2,24 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
+test('See Plans opens public pricing when sandbox payment is not configured',async()=>{
+  const source=(await readFile(new URL('../../extension/client.mjs',import.meta.url),'utf8'))
+    .replace("import { config } from './config.mjs';","const config={apiBase:'http://localhost:3000',publicKey:''};")
+    .replace("from './labels.mjs'","from '"+new URL('../../extension/labels.mjs',import.meta.url).href+"'")
+    .replace("from './payment-errors.mjs'","from '"+new URL('../../extension/payment-errors.mjs',import.meta.url).href+"'");
+  const {bindDialogs}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+  const nodes=new Map<string,any>();let opened='',sent=0;
+  function element(){return {open:false,hidden:false,disabled:false,textContent:'',className:'',classList:{toggle(){},add(){},remove(){}},setAttribute(){},addEventListener(){},append(){},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
+  const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
+  (globalThis as any).document={getElementById:get,createElement:element,querySelector:()=>get('footer')};
+  (globalThis as any).chrome={i18n:{getUILanguage:()=> 'en'},tabs:{create:async({url}:any)=>{opened=url;}},runtime:{sendMessage:async()=>{sent++;throw Error('buy should not start');}}};
+  const dialogs=bindDialogs();dialogs.upgrade();await get('plansBtn').onclick();
+  assert.equal(opened,'http://localhost:3000/pricing');
+  assert.equal(get('proDialog').open,false);
+  assert.equal(get('proStatus').textContent,'');
+  assert.equal(sent,0);
+});
+
 test('restore leaves paywall, shows loading, and opens guidance only after an unsuccessful result',async()=>{
   const entry=new URL('../../extension/client.mjs',import.meta.url);
   const source=(await readFile(entry,'utf8'))

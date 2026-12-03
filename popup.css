@@ -277,6 +277,7 @@ dialog .primary-btn { width: 100%; min-height: 38px; padding: 9px 12px; margin: 
 #proClose { width: 100%; min-height: 34px; margin: 0; }
 dialog button:disabled { opacity: .6; cursor: wait; }
 .pro-recovery { margin-top:14px; padding-top:12px; border-top:1px solid #eceef2; text-align:center; }
+.pro-recovery .pro-restore-link { display:block; width:100%; }
 dialog .pro-restore-link { margin:0; padding:5px 4px; border:0; background:transparent; color:#1a73e8; font:12px/1.5 system-ui,sans-serif; cursor:pointer; }
 dialog .pro-restore-link:hover { text-decoration:underline; }
 .pro-recovery p { margin:8px 0 3px; color:#60646c; font:12px/1.5 system-ui,sans-serif; }

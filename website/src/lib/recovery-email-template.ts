@@ -4,8 +4,13 @@ function escapeHtml(value:string){
   return value.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
 }
 
-export function recoveryEmailTemplate(url:string){
+export function recoveryEmailTemplate(url:string,purpose:'recovery'|'activation'='recovery'){
   const link=escapeHtml(url);
+  if(purpose==='activation'){
+    const text=`Tab Copier Pro — activate your website purchase\n\nYou requested to connect a paid website purchase to your Chrome extension. Open this link and select Confirm activation:\n${url}\n\nAfter confirming, reopen Tab Copier in the same Chrome browser to finish activation. Your 3-Day or 30-Day access period starts when the extension activates Pro.\n\nThis link expires in 24 hours. If you did not request activation, ignore this email. Do not forward the link.\n\nNeed help? Contact ${supportEmail}.`;
+    const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Activate Tab Copier Pro</title></head><body style="margin:0;padding:32px 16px;background:#f3f5f9;color:#18243b;font-family:Arial,Helvetica,sans-serif;"><main style="margin:auto;max-width:520px;padding:32px;background:#fff;border:1px solid #dde3ee;border-radius:16px;"><p style="color:#4d61dd;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">Tab Copier Pro</p><h1 style="font-size:28px;line-height:1.2;">Activate your website purchase</h1><p style="line-height:1.6;color:#526079;">Confirm that this purchase email belongs to you, then reopen Tab Copier in the same Chrome browser to finish activation.</p><a href="${link}" style="display:inline-block;margin:12px 0;padding:14px 22px;border-radius:8px;background:#4d61dd;color:#fff;text-decoration:none;font-weight:700;">Confirm activation</a><p style="line-height:1.6;color:#526079;">Your 3-Day or 30-Day access period starts when Pro is activated in the extension. This link expires in 24 hours.</p><p style="word-break:break-all;font-size:12px;"><a href="${link}">${link}</a></p><p style="font-size:12px;color:#6c788c;">If you did not request activation, ignore this email. Do not forward the link. Need help? <a href="mailto:${supportEmail}">Contact support</a>.</p></main></body></html>`;
+    return {html,text};
+  }
   const text=`Tab Copier Pro — purchase recovery
 
 You requested to restore Pro on your Chrome extension. Open the recovery page using this link, then select Confirm recovery:

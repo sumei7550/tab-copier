@@ -10,7 +10,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 const db = new PGlite({ extensions: { pgcrypto } });
 before(async () => {
   await db.exec('create role anon; create role authenticated; create role service_role;');
-  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql','010_email_recovery.sql','011_recovery_lookup_limits.sql','012_revoke_state_ordering.sql']) {
+  for (const file of ['001_sandbox.sql', '002_manual_recovery.sql', '003_resume_checkout.sql','004_purchase_contact.sql','005_transaction_aliases.sql','006_checkout_order_expiry.sql','007_trial_purchase_email.sql','008_reconcile_legacy_trial_review.sql','009_confirm_recovery_validity.sql','010_email_recovery.sql','011_recovery_lookup_limits.sql','012_revoke_state_ordering.sql','013_website_purchase.sql']) {
     await db.exec(await readFile(new URL('../supabase/migrations/' + file, import.meta.url), 'utf8'));
   }
 });
@@ -77,6 +77,25 @@ async function recovery(s: Awaited<ReturnType<typeof seed>>) {
   await call('issue_recovery', [id, s.order.id, ticket, 'Sandbox ownership checked']);
   return { id, installation, secret, ticket, refresh };
 }
+
+test('website purchase requires paid email confirmation before extension activation',async()=>{
+  const s=await seed('month');
+  await db.query("update purchase_sessions set source='website' where id=$1",[s.purchase]);
+  await db.query('update orders set purchase_email=$2 where id=$1',[s.order.id,`web-${randomUUID()}@example.com`]);
+  await assert.rejects(activate(s),/UNAUTHORIZED/);
+  await assert.rejects(recovery(s),/NOT_PAID/);
+  await paid(s);
+  const r=await recovery(s);
+  await assert.rejects(call('redeem_recovery',[r.id,r.secret,r.installation,r.refresh]),/RECOVERY_PENDING/);
+  await call('confirm_recovery',[r.ticket]);
+  const result=await call('redeem_recovery',[r.id,r.secret,r.installation,r.refresh]);
+  assert.equal(result.plan,'month');
+  assert.ok(Date.parse(result.expires_at)>Date.now()+29*86400000);
+  assert.equal((await call('redeem_recovery',[r.id,r.secret,r.installation,r.refresh])).activation_id,result.activation_id);
+  await assert.rejects(activate(s),/UNAUTHORIZED/);
+  const checked=await db.query<{count:number}>('select count(*)::int count from activations where license_id=$1 and revoked_at is null',[result.license_id]);
+  assert.equal(checked.rows[0].count,1);
+});
 
 test('recovery lookup allows a different address immediately while limiting repeats',async()=>{
   const s=await seed();await paid(s);const r=await recovery(s),emailHash='a'.repeat(64),otherHash='b'.repeat(64);

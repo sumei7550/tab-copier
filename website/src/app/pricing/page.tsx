@@ -6,6 +6,7 @@ import { terminalPaymentStates } from '@/lib/payment-poll';
 import { plans, type Plan, price } from '@/lib/plans';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import {trackWeb} from '@/lib/web-analytics';
+import { RestoreFaq, StoreButton } from '../marketing/components';
 import '../checkout/pricing.css';
 
 const planDescriptions: Record<Plan, string> = {
@@ -25,10 +26,12 @@ const comparison = [
 export default function Pricing() {
   const [session, setSession] = useState<CheckoutSession | null>(null);
   const [sessionError, setSessionError] = useState('');
+  const [publicAccess, setPublicAccess] = useState(false);
   const [closing, setClosing] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [notice, setNotice] = useState('');
   const [closeError, setCloseError] = useState('');
+  const [startingPlan, setStartingPlan] = useState<Plan | null>(null);
   const initialization = useRef<Promise<CheckoutSession> | null>(null);
   const submitting = useRef(false);
   const expiredAttempt = useRef<string | null>(null);
@@ -45,7 +48,9 @@ export default function Pricing() {
         setSession(next);
       }
     }).catch(error => {
-      if (!disposed) setSessionError(error instanceof Error ? error.message : 'We couldn’t prepare checkout. Please try again.');
+      if (disposed) return;
+      if (error instanceof Error && error.message.startsWith('To buy a plan')) setPublicAccess(true);
+      else setSessionError(error instanceof Error ? error.message : 'We couldn’t prepare checkout. Please try again.');
     });
     return () => { disposed = true; };
   }, []);
@@ -122,15 +127,36 @@ export default function Pricing() {
     void closeOrder(activeOrderId, 'expired');
   }, [activeOrderId, expired, closing, closeOrder]);
 
+  const publicPricing = !session && publicAccess;
+  async function choosePlan(plan: Plan) {
+    if (submitting.current || startingPlan) return;
+    trackWeb('web_plan_selected', { plan });
+    if (session) { location.assign(`/checkout?plan=${plan}`); return; }
+    if (!publicPricing) return;
+    submitting.current = true;
+    setStartingPlan(plan);
+    setSessionError('');
+    try {
+      const response = await fetch('/api/checkout/web-session', { method: 'POST', signal: AbortSignal.timeout(20_000) });
+      if (!response.ok) throw new Error('WEBSITE_CHECKOUT_UNAVAILABLE');
+      location.assign(`/checkout?plan=${plan}`);
+    } catch {
+      submitting.current = false;
+      setStartingPlan(null);
+      setSessionError('We couldn’t start checkout. Please try again in a moment.');
+    }
+  }
+
   return (
-    <div className="checkout-pricing">
+    <div className="checkout-pricing marketing-pricing">
       <header className="checkout-intro">
-        <p className="checkout-eyebrow">TAB COPIER PRO</p>
-        <h1>Get More Done with Tab Copier Pro</h1>
-        <p>Unlimited copying and advanced tab tools. Choose the access period that fits your workflow.</p>
+        <p className="checkout-eyebrow">SIMPLE PRICING</p>
+        <h1>More room for your links.<br /><em>Pay once.</em></h1>
+        <p>Start with Free. When you need unlimited copying and advanced tab tools, choose the Pro access period that suits you.</p>
+        <div className="marketing-pricing-pills"><span>One-time payments</span><span>No automatic renewal</span><span>Same Pro features in every pass</span></div>
       </header>
 
-      {!session && <p className={sessionError.startsWith('To buy a plan') ? 'checkout-session-guidance' : sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
+      {!session && (!publicPricing || !!sessionError) && <p className={sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
         {sessionError || 'Preparing your checkout...'}
       </p>}
       {notice && !resume && <p className="checkout-pending" role="status">{notice}</p>}
@@ -161,28 +187,32 @@ export default function Pricing() {
           )}
         </aside>
       )}
+      <section className="marketing-free-card" aria-labelledby="free-plan-title"><div><span className="marketing-eyebrow">START HERE</span><h2 id="free-plan-title">Free</h2><p>3 copies per day · Up to 20 tabs per copy</p></div><div><strong>$0</strong><StoreButton>Start with Free</StoreButton></div></section>
       <section className="checkout-plan-section" aria-labelledby="choose-plan-title">
       <div className="checkout-plan-heading">
-        <h2 id="choose-plan-title">Choose Your Plan</h2>
-        <p>Full Pro access with every option. Pick the duration that works for you.</p>
+        <span className="marketing-eyebrow">CHOOSE YOUR ACCESS PERIOD</span>
+        <h2 id="choose-plan-title">One Pro toolkit. Three ways in.</h2>
+        <p>Each pass includes unlimited copying and all Pro features. Only the access period changes.</p>
       </div>
       <div className="checkout-plans">
         {(Object.keys(plans) as Plan[]).map(plan => {
           const pending = resume?.plan === plan;
           return (
             <article className={`checkout-plan${plan === 'month' ? ' checkout-plan-featured' : ''}${pending ? ' checkout-plan-pending' : ''}`} key={plan}>
-              <p className="checkout-plan-duration">{plan === 'trial' ? '72 HOURS' : plan === 'month' ? '30 DAYS' : 'FOREVER'}</p>
+              {plan === 'month' && <span className="marketing-popular">FOR REGULAR USE</span>}
+              <p className="checkout-plan-duration">PRO ACCESS</p>
               <h3>{plans[plan].name}</h3>
-              <p className="checkout-price">${price(plan)} <small>USD</small></p>
-              <div className="checkout-plan-detail"><p>{planDescriptions[plan]}</p></div>
-              <p className="checkout-plan-payment">One-time payment</p>
-              {!resume && <button type="button" disabled={!session || closing}
-                onClick={() => {trackWeb('web_plan_selected',{plan});location.assign(`/checkout?plan=${plan}`);}}
-                aria-label={`Choose Plan: ${plans[plan].name}`}>Choose Plan</button>}
+              <p className="marketing-plan-description">{plan === 'trial' ? 'A short window for a focused project.' : plan === 'month' ? 'For a month of active research and sharing.' : 'One purchase for ongoing use.'}</p>
+              <p className="checkout-price">${price(plan)} <small>USD · one-time</small></p>
+              <div className="checkout-plan-detail"><ul><li>{planDescriptions[plan]}</li><li>All Pro features included</li></ul></div>
+              {!resume && <button type="button" disabled={(!session && !publicPricing) || closing || !!startingPlan}
+                onClick={() => void choosePlan(plan)}
+                aria-label={`Choose Plan: ${plans[plan].name}`}>{startingPlan === plan ? 'Opening checkout...' : 'Choose Plan'}</button>}
             </article>
           );
         })}
       </div>
+      <p className="marketing-plan-note">All prices are USD. Every plan is a one-time purchase. One 3-Day Pass per purchase email. Buy here, then connect your purchase in the Chrome extension.</p>
       </section>
       <section className="checkout-features" aria-labelledby="pro-features-title">
         <div className="checkout-section-heading">
@@ -193,6 +223,7 @@ export default function Pricing() {
       </section>
       <section className="checkout-comparison" aria-labelledby="comparison-title">
         <div className="checkout-section-heading">
+          <span className="marketing-eyebrow">WHAT CHANGES WITH PRO</span>
           <h2 id="comparison-title">Free vs Pro</h2>
           <p>Free includes 3 copies a day with up to 20 tabs each. See what changes with Pro.</p>
         </div>
@@ -203,6 +234,8 @@ export default function Pricing() {
           </table>
         </div>
       </section>
+      <section className="marketing-pricing-activation" id="activate-in-extension"><div><span className="marketing-eyebrow">FROM PURCHASE TO PRO</span><h2>Buy here. Use Pro in Chrome.</h2><p>Choose a pass and complete payment on this website. Then open Tab Copier, select Activate website purchase, and confirm the link sent to your purchase email. Your access period begins when Pro activates.</p></div><div className="marketing-pricing-steps"><span>Choose pass</span><span>Complete payment</span><span>Activate in extension</span></div></section>
+      <section className="marketing-pricing-faq"><div><span className="marketing-eyebrow">PRICING FAQ</span><h2>Before you choose.</h2></div><div><details className="marketing-faq-item"><summary>Is this a subscription?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>No. Each pass is a one-time payment with no automatic renewal.</p></div></details><details className="marketing-faq-item"><summary>Do the three passes have different features?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>No. All three include unlimited copying, no tab count limit, tab group support, duplicate URL removal, and advanced Markdown styles. Only the access period differs.</p></div></details><details className="marketing-faq-item"><summary>When does a pass begin?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>The 3-Day and 30-Day periods begin after activation in the extension. Lifetime access has no expiry period.</p></div></details><details className="marketing-faq-item"><summary>How do I activate a purchase made here?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>Open Tab Copier in Chrome and select Activate website purchase. Enter the purchase email from checkout, confirm the link sent to that address, then reopen the extension.</p></div></details><RestoreFaq /></div></section>
       <p className="checkout-note">All plans are one-time purchases. No subscriptions or automatic renewals.</p>
     </div>
   );

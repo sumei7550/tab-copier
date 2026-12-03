@@ -135,7 +135,9 @@ test('unconfigured payments fail closed without opening external checkout',async
 
 test('slow payment polling never blocks cached state or local copy actions',async()=>{
   const original=globalThis.fetch;let finish:any;
-  globalThis.fetch=(()=>new Promise(resolve=>{finish=()=>resolve({ok:true,json:async()=>({status:'created'})});})) as any;
+  globalThis.fetch=((url:string)=>String(url).includes('/api/copy-quota')
+    ? Promise.reject(Error('quota backup offline'))
+    : new Promise(resolve=>{finish=()=>resolve({ok:true,json:async()=>({status:'created'})});})) as any;
   data={purchaseId:'pending',pollToken:'private'};
   try{
     const result=await Promise.race([send('state'),new Promise((_,reject)=>setTimeout(()=>reject(Error('state blocked on network')),500))]) as any;

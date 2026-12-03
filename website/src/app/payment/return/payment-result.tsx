@@ -28,6 +28,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
   const [status, setStatus] = useState<ReceiptState>('checking');
   const [orderId, setOrderId] = useState<string>();
   const [canResume, setCanResume] = useState(false);
+  const [purchaseSource, setPurchaseSource] = useState<'extension' | 'website'>('extension');
   const trackedStatus=useRef<ReceiptState|undefined>(undefined);
 
   useEffect(()=>{
@@ -57,6 +58,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
         const result = await response.json();
         controller.signal.throwIfAborted();
         if (!response.ok || typeof result.orderId !== 'string') throw new Error('ORDER_NOT_FOUND');
+        setPurchaseSource(result.source === 'website' ? 'website' : 'extension');
         boundOrder = result.orderId;
         setOrderId(boundOrder);
         let state = result.status;
@@ -152,8 +154,8 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
 
       {status === 'paid' && (
         <div className="payment-receipt-next">
-          <h2>Open Tab Copier to use Pro</h2>
-          <p>Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase. If Pro still doesn’t appear, select Restore purchase in the extension.</p>
+          <h2>{purchaseSource === 'website' ? 'Open Tab Copier to activate Pro' : 'Open Tab Copier to use Pro'}</h2>
+          <p>{purchaseSource === 'website' ? 'Open or install Tab Copier, then select Activate website purchase in the extension. Confirm the email link to finish activation.' : 'Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase.'}</p>
         </div>
       )}
       {['pending','review'].includes(status) && orderId && <button className="payment-receipt-retry"

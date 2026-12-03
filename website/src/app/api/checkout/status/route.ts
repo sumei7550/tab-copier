@@ -19,6 +19,7 @@ export const GET = route(async req => {
     return {
       orderId: data.id,
       status: data.close_reason ?? data.status,
+      source: session.source,
       confirming: !!data.capture_started_at,
       resumable: !data.close_reason && data.status === 'created' && !data.capture_started_at
         && Date.parse(data.checkout_expires_at) > Date.now(),
@@ -27,6 +28,7 @@ export const GET = route(async req => {
   const order = await currentCheckoutOrder(session.id);
   return {
     status: order?.status ?? 'not_created',
+    source: session.source,
     orderId: order?.id ?? null,
     plan: order?.plan ?? null,
     email: order?.purchase_email ?? null,

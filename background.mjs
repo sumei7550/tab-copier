@@ -4,7 +4,7 @@ import { defaults, rights, quotaState, reserveCopy, commitCopy, outputModel, req
 import { verifyEntitlement } from './extension/verify.mjs';
 import { createPurchaseFlow } from './extension/purchase.mjs';
 let queue = Promise.resolve();
-let checkFlight,refreshFlight,restoreFlight,recoveryFlight;
+let checkFlight,refreshFlight,restoreFlight,recoveryFlight,websiteActivationFlight,websiteActivationRequestFlight;
 let initFlight;
 let offscreenFlight;
 const quotaClock = createQuotaClock();
@@ -112,14 +112,18 @@ const buy=createPurchaseFlow({
   schedule:async()=>{await chrome.storage.local.set({purchaseStartedAt:Date.now()});await chrome.alarms.create('purchase-check',{delayInMinutes:0.5,periodInMinutes:0.5});},
 });
 function refreshInBackground(){if(!refreshFlight)refreshFlight=state(true).catch(()=>{}).finally(()=>{refreshFlight=undefined;});}
-async function redeemPendingRecovery(){
+async function redeemPendingRecovery(purpose='recovery'){
   const s=await chrome.storage.local.get(null);
-  if(!s.recoveryId||!s.recoverySecret||Date.parse(s.recoveryExpiresAt)<=Date.now())return 'invalid';
+  const website=purpose==='activation';
+  const id=website?s.websiteActivationId:s.recoveryId;
+  const secret=website?s.websiteActivationSecret:s.recoverySecret;
+  const expiresAt=website?s.websiteActivationExpiresAt:s.recoveryExpiresAt;
+  if(!id||!secret||Date.parse(expiresAt)<=Date.now())return 'invalid';
   try{
-    const r=await api(`/api/recovery/${s.recoveryId}/redeem`,{installationId:s.installationId},s.recoverySecret);
+    const r=await api(`/api/recovery/${id}/redeem`,{installationId:s.installationId},secret);
     await verify(r.entitlement);
     await chrome.storage.local.set({refreshToken:r.refreshToken,entitlement:r.entitlement,lastLicenseCheck:Date.now()});
-    await chrome.storage.local.remove(['purchaseId','pollToken','recoveryId','recoverySecret','recoveryExpiresAt']);
+    await chrome.storage.local.remove(['purchaseId','pollToken','recoveryId','recoverySecret','recoveryExpiresAt','websiteActivationId','websiteActivationSecret','websiteActivationExpiresAt']);
     return 'active';
   }catch(e){
     if(e.message==='RECOVERY_PENDING')return 'pending';
@@ -127,8 +131,14 @@ async function redeemPendingRecovery(){
     throw e;
   }
 }
-function attemptRecovery(){if(!recoveryFlight)recoveryFlight=redeemPendingRecovery().finally(()=>{recoveryFlight=undefined;});return recoveryFlight;}
-function redeemInBackground(){void attemptRecovery().catch(()=>{});}
+function attemptRecovery(purpose='recovery'){
+  if(purpose==='activation'){
+    if(!websiteActivationFlight)websiteActivationFlight=redeemPendingRecovery('activation').finally(()=>{websiteActivationFlight=undefined;});
+    return websiteActivationFlight;
+  }
+  if(!recoveryFlight)recoveryFlight=redeemPendingRecovery().finally(()=>{recoveryFlight=undefined;});return recoveryFlight;
+}
+function redeemInBackground(purpose='recovery'){void attemptRecovery(purpose).catch(()=>{});}
 async function resumePurchasePolling(s){
   if(!s.purchaseStartedAt||Date.now()-s.purchaseStartedAt>600_000){
     await chrome.storage.local.set({purchaseStartedAt:Date.now()});
@@ -151,12 +161,27 @@ async function restorePurchase() {
     return { status: 'contact' };
   }
 
+async function activateWebsitePurchase(){
+    if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');
+    const s=await chrome.storage.local.get(null);
+    if((await state()).claims)return {status:'active'};
+    if(s.websiteActivationId&&s.websiteActivationSecret&&Date.parse(s.websiteActivationExpiresAt)>Date.now()){
+      const result=await attemptRecovery('activation');
+      if(result==='active')return {status:'active'};
+      if(result==='pending')return {status:'contact'};
+    }
+    const r=await api('/api/recovery/requests',{installationId:s.installationId});
+    await chrome.storage.local.set({websiteActivationId:r.recoveryId,websiteActivationSecret:r.recoverySecret,websiteActivationExpiresAt:r.expiresAt});
+    return {status:'contact'};
+}
+
 async function handle(message) {
   await initialize();
   if (message.type === 'state') {
-    const s = await chrome.storage.local.get(['purchaseId', 'refreshToken', 'recoveryId', 'recoverySecret', 'recoveryExpiresAt', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
+    const s = await chrome.storage.local.get(['purchaseId', 'refreshToken', 'recoveryId', 'recoverySecret', 'recoveryExpiresAt','websiteActivationId','websiteActivationSecret','websiteActivationExpiresAt', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
     const cached=await state();
-    if(s.recoveryId&&s.recoverySecret&&Date.parse(s.recoveryExpiresAt)>Date.now())redeemInBackground();
+    if(s.websiteActivationId&&s.websiteActivationSecret&&Date.parse(s.websiteActivationExpiresAt)>Date.now())redeemInBackground('activation');
+    else if(s.recoveryId&&s.recoverySecret&&Date.parse(s.recoveryExpiresAt)>Date.now())redeemInBackground();
     else if(s.purchaseId&&!s.refreshToken&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});
     if(!s.recoveryId&&(!s.lastLicenseCheck||Date.now()-s.lastLicenseCheck>12*3_600_000))refreshInBackground();
     if (cached.access.unlimited) return cached;
@@ -172,10 +197,13 @@ async function handle(message) {
   }
   if (message.type === 'checkPurchase') return checkPurchase();
   if (message.type === 'restore') {if(!restoreFlight)restoreFlight=restorePurchase().finally(()=>{restoreFlight=undefined;});return restoreFlight;}
+  if (message.type === 'activateWebsite') {if(!websiteActivationRequestFlight)websiteActivationRequestFlight=activateWebsitePurchase().finally(()=>{websiteActivationRequestFlight=undefined;});return websiteActivationRequestFlight;}
   if (message.type === 'emailRecovery') {
-    const s=await chrome.storage.local.get(['recoveryId','recoverySecret','recoveryExpiresAt']);
-    if(!s.recoveryId||!s.recoverySecret||Date.parse(s.recoveryExpiresAt)<=Date.now())throw new Error('RECOVERY_REQUEST_NOT_FOUND');
-    return api('/api/recovery/email',{recoveryId:s.recoveryId,email:message.email},s.recoverySecret);
+    const s=await chrome.storage.local.get(['recoveryId','recoverySecret','recoveryExpiresAt','websiteActivationId','websiteActivationSecret','websiteActivationExpiresAt']);
+    const website=message.purpose==='activation';
+    const id=website?s.websiteActivationId:s.recoveryId,secret=website?s.websiteActivationSecret:s.recoverySecret,expiresAt=website?s.websiteActivationExpiresAt:s.recoveryExpiresAt;
+    if(!id||!secret||Date.parse(expiresAt)<=Date.now())throw new Error('RECOVERY_REQUEST_NOT_FOUND');
+    return api('/api/recovery/email',{recoveryId:id,email:message.email,purpose:website?'activation':'recovery'},secret);
   }
   if (message.type === 'prepareCopy') {
     const current = await state();
