@@ -162,11 +162,18 @@ export default function Pricing() {
       {!session && (!publicPricing || !!sessionError) && <p className={sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
         {sessionError || 'Preparing your checkout...'}
       </p>}
+      <section className="marketing-free-card" aria-labelledby="free-plan-title"><div><span className="marketing-eyebrow">START HERE</span><h2 id="free-plan-title">Free</h2><p>3 copies per day · Up to 20 tabs per copy</p></div><div><strong>$0</strong><StoreButton>Start with Free</StoreButton></div></section>
+      <section className={`checkout-plan-section${resume ? ' has-pending-order' : ''}`} aria-labelledby="choose-plan-title">
+      <div className="checkout-plan-heading">
+        <span className="marketing-eyebrow">CHOOSE YOUR ACCESS PERIOD</span>
+        <h2 id="choose-plan-title">One Pro toolkit. Three ways in.</h2>
+        <p>Each pass includes unlimited copying and all Pro features. Only the access period changes.</p>
+      </div>
       {notice && !resume && <p className="checkout-pending" role="status">{notice}</p>}
       {resume && (
         <aside className="checkout-pending" aria-labelledby="pending-order-title">
           <div className="checkout-pending-details">
-            <h2 id="pending-order-title">{plans[resume.plan].name} · ${price(resume.plan)} USD</h2>
+            <h3 id="pending-order-title">{plans[resume.plan].name} · ${price(resume.plan)} USD</h3>
             <p role="status">
               {closing ? 'Checking your order...' : resume.confirming ? 'We’re waiting for payment confirmation.'
                 : expired ? 'Your order expired. We’re checking whether it can be closed.' : 'You have an unpaid order.'}
@@ -190,13 +197,6 @@ export default function Pricing() {
           )}
         </aside>
       )}
-      <section className="marketing-free-card" aria-labelledby="free-plan-title"><div><span className="marketing-eyebrow">START HERE</span><h2 id="free-plan-title">Free</h2><p>3 copies per day · Up to 20 tabs per copy</p></div><div><strong>$0</strong><StoreButton>Start with Free</StoreButton></div></section>
-      <section className="checkout-plan-section" aria-labelledby="choose-plan-title">
-      <div className="checkout-plan-heading">
-        <span className="marketing-eyebrow">CHOOSE YOUR ACCESS PERIOD</span>
-        <h2 id="choose-plan-title">One Pro toolkit. Three ways in.</h2>
-        <p>Each pass includes unlimited copying and all Pro features. Only the access period changes.</p>
-      </div>
       <div className="checkout-plans">
         {(Object.keys(plans) as Plan[]).map(plan => {
           const pending = resume?.plan === plan;
