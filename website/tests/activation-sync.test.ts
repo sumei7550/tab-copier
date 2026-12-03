@@ -18,9 +18,10 @@ test('opening popup automatically activates a paid purchase and updates controls
     alarms:{async create(){},async clear(){},onAlarm:{addListener(){}}},tabs:{async create(){throw Error('no checkout required');}},
     contextMenus:{create(){},onClicked:{addListener(){}}}
   };
-  const originalFetch=globalThis.fetch;let recoveryConfirmed=false,legacyReview=false,expiredOldRefresh=false;
+  const originalFetch=globalThis.fetch;let recoveryConfirmed=false,legacyReview=false,expiredOldRefresh=false,revoked=false;
   globalThis.fetch=(async(url:any)=>{
     calls.push(String(url));
+    if(revoked&&String(url).endsWith('/licenses/refresh'))return {ok:false,json:async()=>({error:'REVOKED'})};
     if(expiredOldRefresh&&(String(url).endsWith('/licenses/refresh')||String(url).endsWith('/activate')))return {ok:false,json:async()=>({error:'EXPIRED'})};
     if(String(url).endsWith('/recovery/requests'))return {ok:true,json:async()=>({recoveryId:'request',recoverySecret:'secret',expiresAt:new Date(Date.now()+86400000).toISOString()})};
     if(String(url).endsWith('/redeem')&&!recoveryConfirmed)return {ok:false,json:async()=>({error:'RECOVERY_PENDING'})};
@@ -80,5 +81,14 @@ test('opening popup automatically activates a paid purchase and updates controls
     assert.equal((await send('restore')).result.status,'contact','unconfirmed link cannot activate');
     recoveryConfirmed=true;
     assert.equal((await send('restore')).result.status,'active','confirmed recovery uses the same entry to redeem');
+    data={schema13:true,installationId:'refunded-install',refreshToken:'refunded-refresh',entitlement,lastLicenseCheck:0};
+    revoked=true;
+    await send('state');
+    for(let i=0;i<50&&data.entitlement;i++)await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(data.entitlement,undefined,'a revoked refresh clears cached Pro entitlement');
+    const afterRefund=await send('state');
+    assert.equal(afterRefund.result.claims,null);
+    assert.equal(afterRefund.result.access.groups,false);
+    assert.equal((await send('prepareCopy',{scope:'group',tabs:[{title:'One',url:'https://example.com'}]})).error,'PRO_REQUIRED');
   }finally{globalThis.fetch=originalFetch;}
 });
