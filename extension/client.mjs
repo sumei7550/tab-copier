@@ -35,13 +35,12 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   const restoreNotice=document.createElement('div'),restoreStatus=document.createElement('span');
   restoreNotice.className='restore-notice';restoreNotice.hidden=true;
   restoreStatus.setAttribute('role','status');
-  const proRecovery=document.createElement('div'),proRestore=document.createElement('button'),proActivate=document.createElement('button');
+  const proRecovery=document.createElement('div'),proRestore=document.createElement('button');
   proRecovery.className='pro-recovery';
-  proActivate.type='button';proActivate.className='pro-restore-link';proActivate.textContent='Activate website purchase';
   proRestore.type='button';proRestore.className='pro-restore-link';
   const proRestoreLabel='Already purchased? Restore purchase';
   proRestore.textContent=proRestoreLabel;
-  proRecovery.append(proActivate,proRestore);pro.append(proRecovery);
+  proRecovery.append(proRestore);pro.append(proRecovery);
   restoreNotice.append(restoreStatus);
   const footer=document.querySelector('.footer');
   if(footer)footer.append(restoreNotice);else $('restorePurchaseBtn').after(restoreNotice);
@@ -158,7 +157,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     restoring=true;
     if(pro.open)pro.close();if(support.open)support.close();if(recovery.open)recovery.close();
     clearTimeout(successTimer);
-    const buttons=[$('restorePurchaseBtn'),proRestore,$('activateWebsiteBtn'),proActivate];
+    const buttons=[$('restorePurchaseBtn'),proRestore,$('activateWebsiteBtn')];
     for(const button of buttons){button.disabled=true;button.textContent=purpose==='activation'?'Checking website purchase...':'Restoring your purchase...';}
     restoreNotice.hidden=true;
     $('restoreSlowHint').hidden=true;$('restoreCancel').hidden=true;
@@ -185,9 +184,9 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
       closeLoading();if(cancelled)return;
       const mode=restoreErrorMode(e);track('Restore Purchase Result',{status:mode});openRecoveryGuide(mode);
     }
-    finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:button===proActivate||button===$('activateWebsiteBtn')?'Activate website purchase':label('restore');}}
+    finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:button===$('activateWebsiteBtn')?'Activate Pro':label('restore');}}
   }
-  proRestore.onclick=()=>restore();proActivate.onclick=()=>restore('activation');
+  proRestore.onclick=()=>restore();
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=()=>restore();
   $('activateWebsiteBtn').onclick=()=>restore('activation');
   return {

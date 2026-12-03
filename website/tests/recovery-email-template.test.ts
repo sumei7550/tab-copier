@@ -22,7 +22,9 @@ test('recovery link cannot inject HTML into the email',()=>{
 test('website purchase activation email uses activation instructions and escapes its link',()=>{
   const message=recoveryEmailTemplate('https://example.test/recovery?purpose=activation#ticket="<x>','activation');
   assert.match(message.text,/Confirm activation/);
-  assert.match(message.text,/access period starts when the extension activates Pro/);
+  assert.match(message.text,/Pro access starts when activation completes in the extension/);
+  assert.match(message.html,/confirmation link expires in 24 hours/);
+  assert.doesNotMatch(message.html,/3-Day or 30-Day/);
   assert.match(message.html,/Activate your website purchase/);
   assert.ok(!message.html.includes('<x>'));
   assert.ok(message.html.includes('&quot;&lt;x&gt;'));
