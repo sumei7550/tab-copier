@@ -33,7 +33,7 @@ body {
 .header-upgrade { margin-left:auto; margin-right:4px; }
 .more-menu { flex-shrink:0; margin-left:auto; }
 .header-upgrade:not([hidden]) + .more-menu { margin-left:0; }
-.purchase-activation { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 6px; margin:0 0 8px; padding:8px 0 0; border-top:1px solid #eceef2; color:#687386; font:12px/1.4 system-ui,sans-serif; }
+.purchase-activation { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 6px; padding:8px 0 0; border-top:1px solid #eceef2; color:#687386; font:12px/1.4 system-ui,sans-serif; }
 .purchase-activation button { padding:0; border:0; background:none; color:#3447c6; font:600 12px/1.4 system-ui,sans-serif; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .purchase-activation button:hover { color:#2537ad; }
 .purchase-activation button:disabled { opacity:.55; cursor:wait; }
