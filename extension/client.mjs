@@ -89,16 +89,17 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     }
     finally{$('plansBtn').disabled=false;$('plansBtn').textContent=label('viewPlans');}
   };
-  async function emailTemplate(isRecovery){
+  async function emailTemplate(kind){
     const state=await send('state').catch(()=>null);
     const reference='Reference: '+(state?.supportId??'');
     const paymentDetails='Purchase contact email:\nPayPal payer email (optional):\nPayPal transaction ID (if available):';
-    const intro=isRecovery?'Please help restore my Tab Copier purchase.\n\n'+reference+'\n'+paymentDetails+'\nIssue description:'
+    const intro=kind==='activation'?'Please help activate my Tab Copier Pro website purchase.\n\n'+reference+'\n'+paymentDetails+'\nIssue description:'
+      :kind==='recovery'?'Please help restore my Tab Copier purchase.\n\n'+reference+'\n'+paymentDetails+'\nIssue description:'
       :'Describe your issue:\n\n'+reference+'\n\nFor payment or recovery only:\n'+paymentDetails;
     return intro+'\n\nDo not include passwords or authorization tokens.';
   }
-  function mailActions(isRecovery,mailButton,copyButton,feedback){
-    const subject=isRecovery?'Tab Copier Purchase Recovery':'Tab Copier Support';
+  function mailActions(kind,mailButton,copyButton,feedback){
+    const subject=kind==='activation'?'Tab Copier Website Purchase Activation':kind==='recovery'?'Tab Copier Purchase Recovery':'Tab Copier Support';
     let sending=false;
     async function run(copy){
       if(sending)return;
@@ -106,10 +107,10 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
       mailButton.disabled=true;copyButton.disabled=true;
       feedback.textContent=copy?'Copying email template...':'';
       try{
-        const body=await emailTemplate(isRecovery);
+        const body=await emailTemplate(kind);
         if(copy){
           await navigator.clipboard.writeText('To: '+supportEmail+'\nSubject: '+subject+'\n\n'+body);
-          feedback.textContent=isRecovery?copiedTemplate:'Copied! Paste the template into your email app and send it to our support team.';
+          feedback.textContent=kind!=='general'?copiedTemplate:'Copied! Paste the template into your email app and send it to our support team.';
         }else{
           await chrome.tabs.create({url:'mailto:'+supportEmail+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)});
           feedback.textContent='If a draft opened, add your details and send it. Otherwise, copy the email template below.';
@@ -125,8 +126,9 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   function showSupport(isRecovery=false,message=''){
     track('Support Opened');
     if(pro.open)pro.close();if(recovery.open)recovery.close();
-    $('supportIntro').textContent=isRecovery?'Tell us about your purchase and we’ll help you restore access.':label('supportIntro');
-    $('mailBtn').onclick=mailActions(isRecovery,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
+    const kind=isRecovery?recoveryPurpose:'general';
+    $('supportIntro').textContent=kind==='activation'?'Tell us about your website purchase and we’ll help you activate Pro.':kind==='recovery'?'Tell us about your purchase and we’ll help you restore access.':label('supportIntro');
+    $('mailBtn').onclick=mailActions(kind,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
     result(message);
     if(!support.open)support.showModal();
   }
@@ -151,7 +153,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     }finally{button.disabled=false;button.textContent='Send link';}
   };
   $('mailBtn').textContent=contactButton;
-  $('mailBtn').onclick=mailActions(false,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
+  $('mailBtn').onclick=mailActions('general',$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));
   async function restore(purpose='recovery'){
     if(restoring)return;
     recoveryPurpose=purpose;

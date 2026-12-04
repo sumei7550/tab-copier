@@ -73,6 +73,14 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.equal(messages.at(-1),'activateWebsite');
       resolveRequest({ok:true,result:{status:'contact'}});await activation;
       assert.equal(get('recoverySendEmail').textContent,'Send link');
+      get('recoveryContact').onclick();
+      assert.equal(get('supportIntro').textContent,'Tell us about your website purchase and we’ll help you activate Pro.');
+      await get('mailBtn').onclick();
+      assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Website Purchase Activation');
+      await get('copyTemplateBtn').onclick();
+      assert.ok(copied.includes('Subject: Tab Copier Website Purchase Activation'));
+      assert.ok(copied.includes('Please help activate my Tab Copier Pro website purchase.'));
+      assert.ok(!copied.includes('Please help restore my Tab Copier purchase.'));
     }else{
       assert.equal(updates,0);assert.equal(get('supportDialog').open,false);
       assert.equal(get('recoveryDialog').open,true);
@@ -109,6 +117,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         get('recoveryContact').onclick();
         assert.equal(get('recoveryDialog').open,false);
         assert.equal(get('supportDialog').open,true);
+        assert.equal(get('supportIntro').textContent,'Tell us about your purchase and we’ll help you restore access.');
         await get('mailBtn').onclick();
         assert.equal(new URL(mailUrl).pathname,'sumei7550@outlook.com');
         assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Purchase Recovery');
