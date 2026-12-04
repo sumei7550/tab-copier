@@ -9,7 +9,7 @@ export default function WebAnalytics(){
   useEffect(()=>{
     if(!pathname||pathname.startsWith('/admin')||last.current===pathname)return;
     last.current=pathname;
-    const page_type=pathname==='/'?'home':pathname==='/pricing'?'pricing':pathname==='/privacy'?'privacy':pathname==='/recovery'?'recovery':pathname.startsWith('/checkout')||pathname==='/payment/return'?'checkout':'other';
+    const page_type=pathname==='/'?'home':pathname==='/features'?'features':pathname==='/how-to-use'?'how_to_use':pathname==='/pricing'?'pricing':pathname==='/privacy'?'privacy':pathname==='/recovery'?'recovery':pathname.startsWith('/checkout')||pathname==='/payment/return'?'checkout':'other';
     trackWeb('web_page_viewed',{page_path:pathname,page_type});
   },[pathname]);
   return null;

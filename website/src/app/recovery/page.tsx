@@ -21,16 +21,17 @@ export default function Recovery(){
   },[]);
 
   async function confirm(){
-    trackWeb('web_recovery_confirm_clicked');
+    const purpose=activation?'activation':'recovery';
+    trackWeb('web_recovery_confirm_clicked',{purpose});
     setBusy(true);setError('');
     try{
       const response=await fetch('/api/recovery/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:ticket.current})});
       const data=await response.json();
       if(!response.ok||data.confirmed!==true)throw new Error(data.error);
-      ticket.current='';setReady(false);setConfirmed(true);trackWeb('web_recovery_confirmation_result',{result:'confirmed'});
+      ticket.current='';setReady(false);setConfirmed(true);trackWeb('web_recovery_confirmation_result',{result:'confirmed',purpose});
     }catch(reason){
       const code=reason instanceof Error?reason.message:'';
-      trackWeb('web_recovery_confirmation_result',{result:'failed'});
+      trackWeb('web_recovery_confirmation_result',{result:'failed',purpose});
       setError(code==='PLAN_EXPIRED'?'The original Pro plan has expired, so it can’t be restored. Contact support if you think this is a mistake.':code==='REVOKED'?'This purchase is no longer eligible for recovery. Contact support if you think this is a mistake.':'We couldn’t confirm this link. It may have expired or already been used. Try again or contact support for a new link.');
     }finally{setBusy(false);}
   }

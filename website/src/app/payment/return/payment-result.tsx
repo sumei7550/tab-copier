@@ -5,6 +5,7 @@ import { pollPayment } from '@/lib/payment-poll';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import {trackWeb} from '@/lib/web-analytics';
 import {storeUrl} from '@/app/marketing/components';
+import StoreLink from '@/app/marketing/store-link';
 import './receipt.css';
 
 const copy = {
@@ -30,12 +31,13 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
   const [orderId, setOrderId] = useState<string>();
   const [canResume, setCanResume] = useState(false);
   const [purchaseSource, setPurchaseSource] = useState<'extension' | 'website'>('extension');
+  const purchaseSourceRef=useRef<'extension'|'website'|'unknown'>('unknown');
   const trackedStatus=useRef<ReceiptState|undefined>(undefined);
 
   useEffect(()=>{
     if(status==='checking'||trackedStatus.current===status)return;
     trackedStatus.current=status;
-    trackWeb('web_payment_status_viewed',{status});
+    trackWeb('web_payment_status_viewed',{status,source:purchaseSourceRef.current});
   },[status]);
 
   useEffect(() => {
@@ -59,7 +61,8 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
         const result = await response.json();
         controller.signal.throwIfAborted();
         if (!response.ok || typeof result.orderId !== 'string') throw new Error('ORDER_NOT_FOUND');
-        setPurchaseSource(result.source === 'website' ? 'website' : 'extension');
+        purchaseSourceRef.current=result.source === 'website' ? 'website' : 'extension';
+        setPurchaseSource(purchaseSourceRef.current);
         boundOrder = result.orderId;
         setOrderId(boundOrder);
         let state = result.status;
@@ -158,7 +161,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
           <h2>{purchaseSource === 'website' ? 'Activate Pro in Tab Copier' : 'Open Tab Copier to use Pro'}</h2>
           {purchaseSource === 'website' ? <>
             <p>Open Tab Copier and select <strong>Activate Pro</strong> at the bottom of the popup. Use the same Purchase Email you entered at checkout.</p>
-            <p><a href="/pricing#activate-in-extension">See the activation steps</a> · <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a></p>
+            <p><a href="/pricing#activate-in-extension">See the activation steps</a> · <StoreLink href={storeUrl} placement="payment_success">Install Tab Copier</StoreLink></p>
           </> : <>
             <p>Pro usually activates automatically after payment.</p>
             <p>Still showing Free? Choose <strong>More (⋯) → Restore purchase</strong>.</p>

@@ -12,13 +12,29 @@ test('web analytics keeps only approved event fields and public paths',()=>{
   try{
     trackWeb('web_page_viewed',{page_path:'/recovery',page_type:'recovery',email:'private@example.test',ticket:'secret'});
     trackWeb('web_page_viewed',{page_path:'/recovery/private-token',page_type:'recovery'});
-    assert.equal(sent.length,1);
+    trackWeb('web_page_viewed',{page_path:'/features',page_type:'other'});
+    trackWeb('web_page_viewed',{page_path:'/how-to-use',page_type:'other'});
+    trackWeb('web_install_clicked',{placement:'header',email:'private@example.test'});
+    trackWeb('web_plan_selected',{plan:'trial',source:'website',orderId:'private-order'});
+    trackWeb('web_checkout_submit_result',{plan:'trial',result:'trial_used',email:'private@example.test'});
+    trackWeb('web_recovery_confirmation_result',{result:'confirmed',purpose:'activation',ticket:'secret'});
+    assert.equal(sent.length,7);
     const event=(sent[0] as Array<{event:string;properties:Record<string,unknown>}>)[0];
     assert.equal(event.event,'web_page_viewed');
     assert.equal(event.properties.page_path,'/recovery');
     assert.equal(event.properties.email,undefined);
     assert.equal(event.properties.ticket,undefined);
     assert.ok(event.properties.distinct_id);
+    const events=sent.map(payload=>(payload as Array<{event:string;properties:Record<string,unknown>}>)[0]);
+    assert.deepEqual(events.slice(1,3).map(item=>item.properties.page_path),['/features','/how-to-use']);
+    assert.equal(events[3].properties.placement,'header');
+    assert.equal(events[3].properties.email,undefined);
+    assert.equal(events[4].properties.source,'website');
+    assert.equal(events[4].properties.orderId,undefined);
+    assert.equal(events[5].properties.result,'trial_used');
+    assert.equal(events[5].properties.email,undefined);
+    assert.equal(events[6].properties.purpose,'activation');
+    assert.equal(events[6].properties.ticket,undefined);
   }finally{
     Object.defineProperty(globalThis,'window',{configurable:true,value:originalWindow});
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:originalStorage});

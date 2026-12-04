@@ -68,6 +68,7 @@ export default function CheckoutForm({ resumeEntry = false }: { resumeEntry?: bo
     submitting.current = true;
     setBusy(true);
     setError('');
+    trackWeb('web_checkout_submit_clicked',{plan:selection.plan});
     try {
       const response = await fetch('/api/orders', {
         method: 'POST',
@@ -77,28 +78,36 @@ export default function CheckoutForm({ resumeEntry = false }: { resumeEntry?: bo
       });
       const result = await response.json();
       if (response.ok) {
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'redirected'});
         trackWeb('web_paypal_redirected',{plan:selection.plan});
         location.assign(result.approvalUrl);
         return;
       }
       if (['ORDER_ALREADY_PROCESSED', 'ORDER_CHANGED', 'ORDER_PLAN_LOCKED', 'ORDER_CHECKOUT_EXPIRED', 'PURCHASE_EMAIL_LOCKED'].includes(result.error)) {
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'order_changed'});
         location.replace(pricingPath);
         return;
       }
       if (result.error === 'INVALID_PURCHASE_EMAIL') {
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'invalid_email'});
         setError('Enter a valid purchase email.');
       } else if(result.error==='TRIAL_EMAIL_USED'){
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'trial_used'});
         setError('This purchase email has already used the 3-Day Pass. Choose another plan, or use a different purchase email. No new payment has been taken.');
       } else if(result.error==='TRIAL_EMAIL_PENDING'){
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'trial_pending'});
         setError('This email has an unfinished 3-Day Pass order. Continue or cancel that order before starting another. No new payment has been taken.');
       } else if (result.error === 'UNAUTHORIZED' || result.error === 'EXPIRED') {
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'session_expired'});
         setError('Your checkout session ended. Open Tab Copier in Chrome and select Upgrade to Pro to try again.');
       } else if (result.error === 'PAYMENT_REQUIRES_REVIEW') {
+        trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'review'});
         setError('We couldn’t continue this order. Contact support for help.');
       } else {
         throw new Error('PAYMENT_UNAVAILABLE');
       }
     } catch {
+      trackWeb('web_checkout_submit_result',{plan:selection.plan,result:'unavailable'});
       setError('We couldn’t open PayPal. Please try again. If you already paid, check your existing order first.');
     }
     submitting.current = false;

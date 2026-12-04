@@ -30,7 +30,8 @@ export async function send(type,data={}) { const r=await chrome.runtime.sendMess
 export async function permission() { const origin=new URL(config.apiBase).origin+'/*';if(!await chrome.permissions.contains({origins:[origin]}))throw new Error('PERMISSION_DENIED'); }
 export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), scheduleClose=setTimeout) {
   const $=id=>document.getElementById(id), result=t=>{$('supportStatus').textContent=t;};
-  const track=(event,properties={})=>{if(typeof TabCopierAnalytics!=='undefined')void TabCopierAnalytics.track(event,properties);};
+  const surface=typeof location!=='undefined'&&location.pathname.endsWith('/options.html')?'options':'popup';
+  const track=(event,properties={})=>{if(typeof TabCopierAnalytics!=='undefined')void TabCopierAnalytics.track(event,{...properties,surface});};
   const pro=$('proDialog'),support=$('supportDialog'),recovery=$('recoveryDialog'),loading=$('restoreLoading');
   const restoreNotice=document.createElement('div'),restoreStatus=document.createElement('span');
   restoreNotice.className='restore-notice';restoreNotice.hidden=true;
@@ -52,7 +53,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   loading.addEventListener('cancel',event=>{event.preventDefault();if(!$('restoreCancel').hidden)$('restoreCancel').onclick?.();});
   function openRecoveryGuide(mode='manual'){
     const manual=mode==='manual';
-    track('Recovery Guide Opened',{mode});
+    track('Recovery Guide Opened',{mode,purpose:recoveryPurpose});
     restoreNotice.hidden=true;
     const [title,intro]=restoreMessages[mode];
     $('recoveryTitle').textContent=manual&&recoveryPurpose==='activation'?'Activate your website purchase':title;
@@ -81,7 +82,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     $('plansBtn').disabled=true;$('plansBtn').textContent='Opening plans...';$('proStatus').textContent='';
     try{
       if(!config.publicKey){await chrome.tabs.create({url:new URL('/pricing',config.apiBase).href});pro.close();return;}
-      await permission();const r=await send('buy');track('Checkout Opened');pro.close();await onChange();if(r.status==='active')result('Pro is active.');
+      await permission();const r=await send('buy');if(r.status==='pending')track('Checkout Opened');pro.close();await onChange();if(r.status==='active')result('Pro is active.');
     }
     catch(e){
       const paymentIssue=purchaseErrorMessage(e.message);
@@ -125,7 +126,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     return ()=>run(false);
   }
   function showSupport(isRecovery=false,message=''){
-    track('Support Opened');
+    track('Support Opened',{purpose:isRecovery?recoveryPurpose:'general'});
     if(pro.open)pro.close();if(recovery.open)recovery.close();
     const kind=isRecovery?recoveryPurpose:'general';
     $('supportIntro').textContent=kind==='activation'?'Tell us about your website purchase and we’ll help you activate Pro.':kind==='recovery'?'Tell us about your purchase and we’ll help you restore access.':label('supportIntro');
@@ -137,19 +138,19 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     const field=$('recoveryEmail'),status=$('recoveryEmailStatus'),button=$('recoverySendEmail');
     if(!field.reportValidity())return;
     button.disabled=true;button.textContent='Checking…';status.textContent='';status.classList.remove('is-error');$('switchToRecoveryBtn').hidden=true;
-    track('Recovery Email Requested');
+    track(recoveryPurpose==='activation'?'Activation Email Requested':'Recovery Email Requested');
     try{
       await permission();const result=await send('emailRecovery',{email:field.value.trim(),purpose:recoveryPurpose});
       if(result.sent===true){
         status.textContent=recoveryPurpose==='activation'?'Activation link sent. Check this email address and its spam folder, then open the link to confirm.':'Recovery link sent. Check this email address and its spam folder, then open the link to confirm.';
-        track('Recovery Email Result',{result:'sent'});
+        track(recoveryPurpose==='activation'?'Activation Email Result':'Recovery Email Result',{result:'sent'});
         recoveryCloseTimer=scheduleClose(()=>{if(recovery.open){recovery.close();closePopup();}},3000);
       }
-      else if(result.sent===false){status.textContent=recoveryPurpose==='activation'?'No new purchase found for this email.':'No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');$('switchToRecoveryBtn').hidden=recoveryPurpose!=='activation';track('Recovery Email Result',{result:'not_found'});}
+      else if(result.sent===false){status.textContent=recoveryPurpose==='activation'?'No new purchase found for this email.':'No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');$('switchToRecoveryBtn').hidden=recoveryPurpose!=='activation';track(recoveryPurpose==='activation'?'Activation Email Result':'Recovery Email Result',{result:'not_found'});}
       else throw new Error('INVALID_RESPONSE');
     }catch(e){
       status.classList.add('is-error');
-      track('Recovery Email Result',{result:e.message==='RATE_LIMITED'?'rate_limited':e.message==='EMAIL_UNAVAILABLE'?'unavailable':'error'});
+      track(recoveryPurpose==='activation'?'Activation Email Result':'Recovery Email Result',{result:e.message==='RATE_LIMITED'?'rate_limited':e.message==='EMAIL_UNAVAILABLE'?'unavailable':'error'});
       status.textContent=e.message==='RATE_LIMITED'?'Please wait a minute before retrying this address. If you tried it several times today, try tomorrow or contact support.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
     }finally{button.disabled=false;button.textContent='Send link';}
   };
@@ -174,12 +175,12 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     const closeLoading=()=>{clearTimeout(slowTimer);if(loading.open)loading.close();loading.setAttribute('aria-busy','false');};
     const showRestore=t=>{restoreStatus.textContent=t;};
     try{
-      track('Restore Purchase Clicked');if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');
+      track(purpose==='activation'?'Website Purchase Activation Clicked':'Restore Purchase Clicked');if(!config.publicKey)throw new Error('PAYMENT_NOT_CONFIGURED');
       const operation=(async()=>{await permission();if(cancelled)return null;return send(purpose==='activation'?'activateWebsite':'restore');})();
       const r=await Promise.race([operation,cancelledResult]);
       closeLoading();
-      if(cancelled||!r)return;
-      track('Restore Purchase Result',{status:r.status});
+      if(cancelled||!r){if(cancelled)track(purpose==='activation'?'Website Purchase Activation Result':'Restore Purchase Result',{status:'cancelled'});return;}
+      track(purpose==='activation'?'Website Purchase Activation Result':'Restore Purchase Result',{status:r.status});
       if(r.status==='active'){
         restoreNotice.hidden=false;showRestore('Pro is active.');successTimer=setTimeout(()=>{restoreNotice.hidden=true;},3000);await onChange();
       }else if(r.status==='contact'){
@@ -187,14 +188,14 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
       }else openRecoveryGuide('service');
     }catch(e){
       closeLoading();if(cancelled)return;
-      const mode=restoreErrorMode(e);track('Restore Purchase Result',{status:mode});openRecoveryGuide(mode);
+      const mode=restoreErrorMode(e);track(purpose==='activation'?'Website Purchase Activation Result':'Restore Purchase Result',{status:mode});openRecoveryGuide(mode);
     }
     finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:button===$('activateWebsiteBtn')?activateLabel:label('restore');}}
   }
   proRestore.onclick=()=>restore();
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=()=>restore();
   $('activateWebsiteBtn').onclick=()=>restore('activation');
-  $('switchToRecoveryBtn').onclick=()=>restore('recovery');
+  $('switchToRecoveryBtn').onclick=()=>{track('Activation Switched To Restore');return restore('recovery');};
   return {
     update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;$('activateWebsiteBtn').hidden=active;const activationPrompt=document.getElementById('activateWebsitePrompt');if(activationPrompt)activationPrompt.hidden=active;if(active&&pro.open)pro.close();},
     upgrade(){if(active||restoring)return;$('proClose').textContent=label('cancel');proRestore.textContent=proRestoreLabel;proRestore.onclick=()=>restore();track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},

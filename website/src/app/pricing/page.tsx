@@ -7,6 +7,7 @@ import { plans, type Plan, price } from '@/lib/plans';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import {trackWeb} from '@/lib/web-analytics';
 import { RestoreFaq, StoreButton, storeUrl } from '../marketing/components';
+import StoreLink from '../marketing/store-link';
 import '../checkout/pricing.css';
 
 const planDescriptions: Record<Plan, string> = {
@@ -133,7 +134,7 @@ export default function Pricing() {
   const publicPricing = !session && publicAccess;
   async function choosePlan(plan: Plan) {
     if (submitting.current || startingPlan) return;
-    trackWeb('web_plan_selected', { plan });
+    trackWeb('web_plan_selected', { plan, source: session ? 'extension' : 'website' });
     if (session) { location.assign(`/checkout?plan=${plan}`); return; }
     if (!publicPricing) return;
     submitting.current = true;
@@ -162,7 +163,7 @@ export default function Pricing() {
       {!session && (!publicPricing || !!sessionError) && <p className={sessionError ? 'checkout-error' : 'checkout-loading'} role="status">
         {sessionError || 'Preparing your checkout...'}
       </p>}
-      <section className="marketing-free-card" aria-labelledby="free-plan-title"><div><span className="marketing-eyebrow">START HERE</span><h2 id="free-plan-title">Free</h2><p>3 copies per day · Up to 20 tabs per copy</p></div><div><strong>$0</strong><StoreButton>Start with Free</StoreButton></div></section>
+      <section className="marketing-free-card" aria-labelledby="free-plan-title"><div><span className="marketing-eyebrow">START HERE</span><h2 id="free-plan-title">Free</h2><p>3 copies per day · Up to 20 tabs per copy</p></div><div><strong>$0</strong><StoreButton placement="pricing_free">Start with Free</StoreButton></div></section>
       <section className={`checkout-plan-section${resume ? ' has-pending-order' : ''}`} aria-labelledby="choose-plan-title">
       <div className="checkout-plan-heading">
         <span className="marketing-eyebrow">CHOOSE YOUR ACCESS PERIOD</span>
@@ -182,9 +183,9 @@ export default function Pricing() {
           </div>
           <div className="checkout-pending-actions">
             {!expired && !resume.confirming && <button type="button" className="checkout-secondary" disabled={closing}
-              onClick={() => void closeOrder(resume.orderId, 'cancelled')}>Cancel Order</button>}
+              onClick={() => {trackWeb('web_pending_order_action_clicked',{action:'cancel'});void closeOrder(resume.orderId, 'cancelled');}}>Cancel Order</button>}
             {(!expired || resume.confirming) && <button type="button" disabled={closing}
-              onClick={() => location.assign(orderPath(resume.confirming ? '/checkout/pending' : '/checkout/resume', resume.orderId))}>
+              onClick={() => {trackWeb('web_pending_order_action_clicked',{action:resume.confirming?'check_status':'continue'});location.assign(orderPath(resume.confirming ? '/checkout/pending' : '/checkout/resume', resume.orderId));}}>
               {resume.confirming ? 'Check Payment Status' : 'Continue Payment'}
             </button>}
           </div>
@@ -192,7 +193,7 @@ export default function Pricing() {
             <div>
               {closeError && <p className="checkout-error" role="alert">{closeError}</p>}
               {expired && <button type="button" className="checkout-secondary" disabled={closing}
-                onClick={() => void closeOrder(resume.orderId, 'expired')}>Check Order Again</button>}
+                onClick={() => {trackWeb('web_pending_order_action_clicked',{action:'check_expired'});void closeOrder(resume.orderId, 'expired');}}>Check Order Again</button>}
             </div>
           )}
         </aside>
@@ -229,7 +230,7 @@ export default function Pricing() {
             <h3>Activate Pro in the extension</h3>
             <ol className="marketing-pricing-activation-steps">
               <li><strong>Complete your purchase here.</strong><span>At checkout, enter an email you can open.</span></li>
-              <li><strong>Open Tab Copier in Chrome.</strong><span>At the bottom of the popup, select Activate Pro. <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a> if needed.</span></li>
+              <li><strong>Open Tab Copier in Chrome.</strong><span>At the bottom of the popup, select Activate Pro. <StoreLink href={storeUrl} placement="activation_guide">Install Tab Copier</StoreLink> if needed.</span></li>
               <li><strong>Confirm your email.</strong><span>Enter the same Purchase Email, then open the confirmation link sent to that inbox in the same Chrome browser.</span></li>
               <li><strong>Reopen Tab Copier.</strong><span>Pro becomes available after activation. A timed pass starts when Pro activates.</span></li>
             </ol>

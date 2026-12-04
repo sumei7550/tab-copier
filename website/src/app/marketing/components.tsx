@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { plans, price } from '@/lib/plans';
 import PricingLink from './pricing-link';
+import StoreLink from './store-link';
 
 export const storeUrl = 'https://chromewebstore.google.com/detail/tab-copier-copy-tabs-as-m/jokakblbincnhdmnhabpmdpobheebajf';
 
-export function StoreButton({ children = 'Add to Chrome', secondary = false }: { children?: React.ReactNode; secondary?: boolean }) {
-  return <a className={`marketing-button${secondary ? ' is-secondary' : ''}`} href={storeUrl} target="_blank" rel="noopener noreferrer">{children}</a>;
+export function StoreButton({ children = 'Add to Chrome', secondary = false, placement = 'hero' }: { children?: React.ReactNode; secondary?: boolean; placement?: string }) {
+  return <StoreLink className={`marketing-button${secondary ? ' is-secondary' : ''}`} href={storeUrl} placement={placement}>{children}</StoreLink>;
 }
 
 export function Eyebrow({ children }: { children: React.ReactNode }) {
@@ -18,7 +19,7 @@ export function ProductShot({ variant = 'markdown', caption }: { variant?: 'mark
 }
 
 export function UpgradeCta() {
-  return <section className="marketing-closing"><div><Eyebrow>READY WHEN YOU ARE</Eyebrow><h2>From open tabs to a tidy list.</h2><p>Choose the pages you need, check the output, and copy.</p></div><div className="marketing-closing-actions"><StoreButton /><Link className="marketing-button is-outline" href="/how-to-use">See how it works</Link></div></section>;
+  return <section className="marketing-closing"><div><Eyebrow>READY WHEN YOU ARE</Eyebrow><h2>From open tabs to a tidy list.</h2><p>Choose the pages you need, check the output, and copy.</p></div><div className="marketing-closing-actions"><StoreButton placement="closing" /><Link className="marketing-button is-outline" href="/how-to-use">See how it works</Link></div></section>;
 }
 
 export function RestoreFaq() {

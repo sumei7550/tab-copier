@@ -4,14 +4,18 @@ const storageKey='tabCopierWebAnalyticsId';
 const eventFields={
   web_page_viewed:['page_path','page_type'],
   web_pricing_cta_clicked:[],
-  web_plan_selected:['plan'],
+  web_install_clicked:['placement'],
+  web_plan_selected:['plan','source'],
+  web_pending_order_action_clicked:['action'],
+  web_checkout_submit_clicked:['plan'],
+  web_checkout_submit_result:['plan','result'],
   web_paypal_redirected:['plan'],
-  web_payment_status_viewed:['status'],
-  web_recovery_confirm_clicked:[],
-  web_recovery_confirmation_result:['result'],
+  web_payment_status_viewed:['status','source'],
+  web_recovery_confirm_clicked:['purpose'],
+  web_recovery_confirmation_result:['result','purpose'],
 } as const;
 type WebEvent=keyof typeof eventFields;
-const publicPages=new Set(['/','/pricing','/privacy','/recovery','/checkout','/checkout/resume','/checkout/success','/checkout/cancel','/checkout/pending','/payment/return']);
+const publicPages=new Set(['/','/features','/how-to-use','/pricing','/privacy','/recovery','/checkout','/checkout/resume','/checkout/success','/checkout/cancel','/checkout/pending','/payment/return']);
 let memoryId:string|undefined;
 
 function distinctId(){

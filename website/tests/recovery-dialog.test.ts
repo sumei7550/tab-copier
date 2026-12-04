@@ -30,7 +30,8 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     .replace("from './payment-errors.mjs'","from '"+new URL('../../extension/payment-errors.mjs',import.meta.url).href+"'");
   const {bindDialogs,permission}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   for(const outcome of ['active','contact','network','verification','service','unexpected','cancel']){
-    const nodes=new Map<string,any>(),created:any[]=[];
+    const nodes=new Map<string,any>(),created:any[]=[],tracked:{event:string;properties:Record<string,unknown>}[]=[];
+    (globalThis as any).TabCopierAnalytics={track:(event:string,properties:Record<string,unknown>={})=>{tracked.push({event,properties});}};
     function element(){const classes=new Set<string>();return {open:false,hidden:false,disabled:false,textContent:'',className:'',value:'',attrs:{} as any,children:[] as any[],classList:{toggle(name:string,on:boolean){on?classes.add(name):classes.delete(name);},add(name:string){classes.add(name);},remove(name:string){classes.delete(name);},contains(name:string){return classes.has(name);}},reportValidity(){return true;},setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
     const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
     let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='',closeCount=0,closeLater:(()=>void)|undefined;
@@ -54,6 +55,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     await get('restorePurchaseBtn').onclick();assert.equal(requests,1,'duplicate restore is ignored');
     if(outcome==='cancel'){
       get('restoreCancel').onclick();await pending;
+      assert.ok(tracked.some(item=>item.event==='Restore Purchase Result'&&item.properties.status==='cancelled'));
       assert.equal(loading.open,false);assert.equal(restore.disabled,false);assert.equal(notice.hidden,true);
       resolveRequest({ok:true,result:{status:'contact'}});await Promise.resolve();await Promise.resolve();
       assert.equal(get('recoveryDialog').open,false,'late result after cancel does not open a dialog');
@@ -72,6 +74,9 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       await Promise.resolve();await Promise.resolve();
       assert.equal(messages.at(-1),'activateWebsite');
       resolveRequest({ok:true,result:{status:'contact'}});await activation;
+      assert.ok(tracked.some(item=>item.event==='Website Purchase Activation Clicked'));
+      assert.ok(tracked.some(item=>item.event==='Website Purchase Activation Result'&&item.properties.status==='contact'));
+      assert.ok(tracked.some(item=>item.event==='Recovery Guide Opened'&&item.properties.purpose==='activation'));
       assert.equal(get('recoverySendEmail').textContent,'Send link');
       get('recoveryContact').onclick();
       assert.equal(get('supportIntro').textContent,'Tell us about your website purchase and we’ll help you activate Pro.');
@@ -89,10 +94,12 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       const activationEmail=get('recoverySendEmail').onclick();
       await Promise.resolve();await Promise.resolve();
       resolveRequest({ok:true,result:{sent:false}});await activationEmail;
+      assert.ok(tracked.some(item=>item.event==='Activation Email Result'&&item.properties.result==='not_found'));
       assert.equal(get('recoveryEmailStatus').textContent,'No new purchase found for this email.');
       assert.equal(get('switchToRecoveryBtn').hidden,false);
       assert.equal(get('recoveryDialog').open,true);
       const switchToRecovery=get('switchToRecoveryBtn').onclick();
+      assert.ok(tracked.some(item=>item.event==='Activation Switched To Restore'));
       assert.equal(get('recoveryDialog').open,false);
       await Promise.resolve();await Promise.resolve();
       assert.equal(messages.at(-1),'restore');
