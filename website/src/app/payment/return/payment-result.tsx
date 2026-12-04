@@ -155,7 +155,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
 
       {status === 'paid' && (
         <div className="payment-receipt-next">
-          <h2>Activate Pro in Tab Copier</h2>
+          <h2>{purchaseSource === 'website' ? 'Activate Pro in Tab Copier' : 'Open Tab Copier to use Pro'}</h2>
           {purchaseSource === 'website' ? <>
             <p>Open Tab Copier and select <strong>Activate Pro</strong> at the bottom of the popup. Use the same Purchase Email you entered at checkout.</p>
             <p><a href="/pricing#activate-in-extension">See the activation steps</a> · <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a></p>
