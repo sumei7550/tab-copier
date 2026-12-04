@@ -61,7 +61,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     $('recoveryPrimary').onclick=()=>restore(recoveryPurpose);
     $('recoveryPrimary').hidden=mode==='config'||manual;
     $('recoveryEmailOptions').hidden=!manual;
-    $('recoverySendEmail').textContent=recoveryPurpose==='activation'?'Send activation link':'Find purchase and send link';
+    $('recoverySendEmail').textContent='Send link';
     $('recoveryHelpText').textContent=manual?"Can't use this email?":'Still need help?';
     $('recoveryEmailStatus').textContent='';
     $('recoveryEmailStatus').classList.remove('is-error');
@@ -148,7 +148,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
       status.classList.add('is-error');
       track('Recovery Email Result',{result:e.message==='RATE_LIMITED'?'rate_limited':e.message==='EMAIL_UNAVAILABLE'?'unavailable':'error'});
       status.textContent=e.message==='RATE_LIMITED'?'Please wait a minute before retrying this address. If you tried it several times today, try tomorrow or contact support.':e.message==='EMAIL_UNAVAILABLE'?'Email is temporarily unavailable. Please try again later or contact support.':e.message==='INVALID_PURCHASE_EMAIL'?'Enter a valid purchase email.':actionError;
-    }finally{button.disabled=false;button.textContent=recoveryPurpose==='activation'?'Send activation link':'Find purchase and send link';}
+    }finally{button.disabled=false;button.textContent='Send link';}
   };
   $('mailBtn').textContent=contactButton;
   $('mailBtn').onclick=mailActions(false,$('mailBtn'),$('copyTemplateBtn'),$('supportStatus'));

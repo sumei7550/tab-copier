@@ -72,6 +72,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       await Promise.resolve();await Promise.resolve();
       assert.equal(messages.at(-1),'activateWebsite');
       resolveRequest({ok:true,result:{status:'contact'}});await activation;
+      assert.equal(get('recoverySendEmail').textContent,'Send link');
     }else{
       assert.equal(updates,0);assert.equal(get('supportDialog').open,false);
       assert.equal(get('recoveryDialog').open,true);
@@ -83,11 +84,13 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       const titles:Record<string,string>={contact:'Restore with your purchase email',network:"Couldn't Connect",verification:"Couldn't Verify Your Purchase",service:"Couldn't Restore Your Purchase",unexpected:"Couldn't Restore Your Purchase"};
       assert.equal(get('recoveryTitle').textContent,titles[outcome]);
       if(outcome==='contact'){
+        assert.equal(get('recoverySendEmail').textContent,'Send link');
         assert.equal(get('recoveryIntro').textContent,"Enter the email you used at checkout. We'll check for an eligible purchase and email a confirmation link if one is found. Open it, then reopen Tab Copier to finish restoring Pro.");
         get('recoveryEmail').value='buyer@example.com';
         const emailRequest=get('recoverySendEmail').onclick();
         await Promise.resolve();await Promise.resolve();
         resolveRequest({ok:true,result:{sent:false}});await emailRequest;
+        assert.equal(get('recoverySendEmail').textContent,'Send link');
         assert.equal(get('recoveryEmailStatus').textContent,'No recoverable purchase found for this email address. Check the address above or contact support.');
         assert.equal(get('recoveryEmailStatus').classList.contains('is-error'),true);
         assert.equal(closeLater,undefined,'an unsuccessful lookup must keep the popup open');
