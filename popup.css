@@ -233,7 +233,11 @@ body {
 body { width:720px; height:600px; max-height:600px; overflow:hidden; }
 .container { display:flex; flex-direction:column; height:600px; padding:11px 16px 10px; overflow:hidden; }
 .header { flex:none; margin-bottom:7px; }
-.quota-summary { flex:none; margin-left:12px; color:#737b88; font:400 13px/1.4 system-ui,sans-serif; white-space:nowrap; }
+.quota-status { position:relative; flex:none; margin-left:12px; }
+.quota-summary { color:#737b88; font:400 13px/1.4 system-ui,sans-serif; white-space:nowrap; }
+.quota-summary:focus-visible { outline:2px solid #1a73e8; outline-offset:3px; }
+.quota-tooltip { position:absolute; z-index:30; top:calc(100% + 8px); left:0; width:max-content; max-width:260px; padding:6px 9px; border-radius:6px; background:#202124; box-shadow:0 5px 15px #18203433; color:#fff; font:11px/1.4 system-ui,sans-serif; visibility:hidden; opacity:0; pointer-events:none; transition:opacity .12s ease; }
+.quota-status:hover .quota-tooltip,.quota-status:focus-within .quota-tooltip { visibility:visible; opacity:1; }
 .tab-list { max-height: 225px; }
 .preview-content { max-height: 95px; }
 .copy-toolbar { display:grid; flex:none; grid-template-columns:minmax(0,1fr); gap:7px; padding:10px 12px; margin-bottom:10px; border:1px solid #e5e7eb; border-radius:8px; background:#fafbfc; }
