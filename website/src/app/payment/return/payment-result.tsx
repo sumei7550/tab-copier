@@ -162,7 +162,6 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
           </> : <>
             <p>Reopen Tab Copier. Pro usually activates automatically after payment.</p>
             <p>Still showing Free? Choose <strong>More (⋯) → Restore purchase</strong> in Tab Copier.</p>
-            <p><a href="/pricing#activate-in-extension">See activation help</a></p>
           </>}
         </div>
       )}
