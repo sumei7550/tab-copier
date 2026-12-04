@@ -156,11 +156,13 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
       {status === 'paid' && (
         <div className="payment-receipt-next">
           <h2>{purchaseSource === 'website' ? 'Activate Pro in Tab Copier' : 'Open Tab Copier to use Pro'}</h2>
-          {purchaseSource === 'website' ? <ol>
-            <li>Open Tab Copier from the Chrome toolbar. If you have not installed it, <a href={storeUrl} target="_blank" rel="noopener noreferrer">install the extension</a> first. If its icon is hidden, open Chrome’s Extensions menu.</li>
-            <li>At the bottom of the popup, select <strong>Activate Pro</strong> and enter the email used at checkout.</li>
-            <li>Confirm the link sent to that inbox in the same Chrome browser, then reopen Tab Copier.</li>
-          </ol> : <p>Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase.</p>}
+          {purchaseSource === 'website' ? <>
+            <p>Open Tab Copier and select <strong>Activate Pro</strong> at the bottom of the popup. Use the same Purchase Email you entered at checkout.</p>
+            <p><a href="/pricing#activate-in-extension">See the activation steps</a> · <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a></p>
+          </> : <>
+            <p>Reopen Tab Copier. It usually activates Pro automatically after payment.</p>
+            <p>Still showing Free? Open <strong>More (⋯)</strong> → <strong>Restore purchase</strong>. <a href="/pricing#activate-in-extension">See both purchase paths</a>.</p>
+          </>}
         </div>
       )}
       {['pending','review'].includes(status) && orderId && <button className="payment-receipt-retry"

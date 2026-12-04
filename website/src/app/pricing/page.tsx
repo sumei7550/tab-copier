@@ -6,7 +6,7 @@ import { terminalPaymentStates } from '@/lib/payment-poll';
 import { plans, type Plan, price } from '@/lib/plans';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import {trackWeb} from '@/lib/web-analytics';
-import { RestoreFaq, StoreButton } from '../marketing/components';
+import { RestoreFaq, StoreButton, storeUrl } from '../marketing/components';
 import '../checkout/pricing.css';
 
 const planDescriptions: Record<Plan, string> = {
@@ -217,6 +217,33 @@ export default function Pricing() {
       </div>
       <p className="marketing-plan-note">All prices are USD. Every plan is a one-time purchase. One 3-Day Pass per purchase email. Buy here, then connect your purchase in the Chrome extension.</p>
       </section>
+      <section className="marketing-pricing-activation" id="activate-in-extension" aria-labelledby="activation-title">
+        <div className="marketing-pricing-activation-heading">
+          <span className="marketing-eyebrow">AFTER PURCHASE</span>
+          <h2 id="activation-title">Start using Pro in Chrome.</h2>
+          <p>How Pro becomes available depends on where you started your purchase.</p>
+        </div>
+        <div className="marketing-pricing-activation-paths">
+          <div className="marketing-pricing-activation-card marketing-pricing-activation-website">
+            <span className="marketing-pricing-path-label">Bought on this website</span>
+            <h3>Activate Pro in the extension</h3>
+            <ol className="marketing-pricing-activation-steps">
+              <li><strong>Complete your purchase here.</strong><span>At checkout, enter an email you can open.</span></li>
+              <li><strong>Open Tab Copier in Chrome.</strong><span>At the bottom of the popup, select Activate Pro. <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a> if needed.</span></li>
+              <li><strong>Confirm your email.</strong><span>Enter the same Purchase Email, then open the confirmation link sent to that inbox in the same Chrome browser.</span></li>
+              <li><strong>Reopen Tab Copier.</strong><span>Pro becomes available after activation. A timed pass starts when Pro activates.</span></li>
+            </ol>
+            <figure className="marketing-pricing-activation-shot"><img src="/images/tab-copier-activate-footer.png" alt="Tab Copier popup footer showing Activate Pro below Copy selected" /><figcaption>In the current popup, Activate Pro is below Copy selected.</figcaption></figure>
+            <p className="marketing-pricing-activation-note">Already activated Pro before? Open More (⋯) → Restore purchase instead. A timed pass keeps its original end date.</p>
+          </div>
+          <div className="marketing-pricing-activation-card marketing-pricing-activation-extension">
+            <span className="marketing-pricing-path-label">Started in the extension</span>
+            <h3>Reopen Tab Copier after payment</h3>
+            <p>The extension checks your purchase and usually activates Pro automatically.</p>
+            <p>Still seeing Free? Open More (⋯) and select <strong>Restore purchase</strong> to check again.</p>
+          </div>
+        </div>
+      </section>
       <section className="checkout-features" aria-labelledby="pro-features-title">
         <div className="checkout-section-heading">
           <h2 id="pro-features-title">Every Pro Plan Includes</h2>
@@ -237,8 +264,7 @@ export default function Pricing() {
           </table>
         </div>
       </section>
-      <section className="marketing-pricing-activation" id="activate-in-extension"><div><span className="marketing-eyebrow">FROM PURCHASE TO PRO</span><h2>Buy here. Use Pro in Chrome.</h2><p>Choose a pass and complete payment on this website. Install Tab Copier if needed, then open it from the Chrome toolbar and select Activate Pro at the bottom of the popup. Confirm the link sent to your purchase email and reopen the extension. Your access period begins when Pro activates.</p></div><div className="marketing-pricing-steps"><span>Choose pass</span><span>Complete payment</span><span>Activate in extension</span></div></section>
-      <section className="marketing-pricing-faq"><div><span className="marketing-eyebrow">PRICING FAQ</span><h2>Before you choose.</h2></div><div><details className="marketing-faq-item"><summary>Is this a subscription?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>No. Each pass is a one-time payment with no automatic renewal.</p></div></details><details className="marketing-faq-item"><summary>Do the three passes have different features?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>No. All three include unlimited copying, no tab count limit, tab group support, duplicate URL removal, and advanced Markdown styles. Only the access period differs.</p></div></details><details className="marketing-faq-item"><summary>When does a pass begin?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>The 3-Day and 30-Day periods begin after activation in the extension. Lifetime access has no expiry period.</p></div></details><details className="marketing-faq-item"><summary>How do I activate a purchase made here?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>Open Tab Copier from the Chrome toolbar. Select Activate Pro at the bottom of the popup, enter the email used at checkout, confirm the link sent to that inbox, then reopen the extension.</p></div></details><RestoreFaq /></div></section>
+      <section className="marketing-pricing-faq"><div><span className="marketing-eyebrow">PRICING FAQ</span><h2>Before you choose.</h2></div><div><details className="marketing-faq-item"><summary>Is this a subscription?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>No. Each pass is a one-time payment with no automatic renewal.</p></div></details><details className="marketing-faq-item"><summary>Do the three passes have different features?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>No. All three include unlimited copying, no tab count limit, tab group support, duplicate URL removal, and advanced Markdown styles. Only the access period differs.</p></div></details><details className="marketing-faq-item"><summary>When does a pass begin?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>The 3-Day and 30-Day periods begin after activation in the extension. Lifetime access has no expiry period.</p></div></details><details className="marketing-faq-item"><summary>How do I activate a purchase made here?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>Open Tab Copier, select Activate Pro at the bottom of the popup, and confirm your Purchase Email. <a href="#activate-in-extension">See the activation steps</a>.</p></div></details><details className="marketing-faq-item"><summary>What if I started my purchase in the extension?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>Reopen Tab Copier after payment. It usually activates Pro automatically. If it still shows Free, open More (⋯) → Restore purchase. <a href="#activate-in-extension">See both paths</a>.</p></div></details><RestoreFaq /></div></section>
       <p className="checkout-note">All plans are one-time purchases. No subscriptions or automatic renewals.</p>
     </div>
   );
