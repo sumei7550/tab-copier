@@ -4,7 +4,7 @@ const tw = { ...zh,scope:'複製範圍',window:'目前視窗',tab:'目前分頁'
 // Preserve existing locale dictionaries. Remaining new billing prose falls back to English until translated.
 const scopes = { ja:['コピー範囲','現在のウィンドウ','現在のタブ','現在のタブグループ','すべてのウィンドウ'],ko:['복사 범위','현재 창','현재 탭','현재 탭 그룹','모든 창'],es:['Ámbito de copia','Ventana actual','Pestaña actual','Grupo actual','Todas las ventanas'],de:['Kopierbereich','Aktuelles Fenster','Aktueller Tab','Aktuelle Tabgruppe','Alle Fenster'],fr:['Portée de copie','Fenêtre actuelle','Onglet actuel','Groupe actuel','Toutes les fenêtres'],ru:['Область копирования','Текущее окно','Текущая вкладка','Текущая группа','Все окна'],th:['ขอบเขตการคัดลอก','หน้าต่างปัจจุบัน','แท็บปัจจุบัน','กลุ่มแท็บปัจจุบัน','ทุกหน้าต่าง'],ms:['Skop salinan','Tetingkap semasa','Tab semasa','Kumpulan tab semasa','Semua tetingkap'],id:['Cakupan salinan','Jendela saat ini','Tab saat ini','Grup tab saat ini','Semua jendela'],pt:['Escopo da cópia','Janela atual','Aba atual','Grupo atual','Todas as janelas'] };
 const purchase = {
-  upgrade: 'Upgrade to Pro',
+  upgrade: 'Upgrade',
   contact: 'Contact Support',
   restore: 'Restore purchase',
   email: 'Email Support',
