@@ -160,8 +160,8 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
             <p>Open Tab Copier and select <strong>Activate Pro</strong> at the bottom of the popup. Use the same Purchase Email you entered at checkout.</p>
             <p><a href="/pricing#activate-in-extension">See the activation steps</a> · <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a></p>
           </> : <>
-            <p>Reopen Tab Copier. Pro usually activates automatically after payment.</p>
-            <p>Still showing Free? Choose <strong>More (⋯) → Restore purchase</strong> in Tab Copier.</p>
+            <p>Pro usually activates automatically after payment.</p>
+            <p>Still showing Free? Choose <strong>More (⋯) → Restore purchase</strong>.</p>
           </>}
         </div>
       )}
