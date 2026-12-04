@@ -233,10 +233,10 @@ body {
 body { width:720px; height:600px; max-height:600px; overflow:hidden; }
 .container { display:flex; flex-direction:column; height:600px; padding:11px 16px 10px; overflow:hidden; }
 .header { flex:none; margin-bottom:7px; }
-.quota-details { position:relative; flex:none; margin-left:5px; }
-.quota-details summary { padding:5px 8px; border:1px solid #dce4f0; border-radius:7px; background:#f7f9fd; color:#445777; font:600 11px/1.3 system-ui,sans-serif; list-style:none; white-space:nowrap; cursor:pointer; }
+.quota-details { position:relative; flex:none; margin-left:12px; }
+.quota-details summary { padding:0; border:0; border-radius:0; background:none; color:#737b88; font:400 13px/1.4 system-ui,sans-serif; list-style:none; white-space:nowrap; cursor:pointer; }
 .quota-details summary::-webkit-details-marker { display:none; }
-.quota-details summary:hover,.quota-details[open] summary { border-color:#9abcf1; background:#edf4ff; }
+.quota-details summary:hover,.quota-details[open] summary { color:#465269; }
 .quota-details summary:focus-visible { outline:2px solid #1a73e8; outline-offset:2px; }
 .quota-panel { position:absolute; z-index:20; top:calc(100% + 7px); left:0; width:280px; padding:11px 13px; border:1px solid #dce4f0; border-radius:9px; background:#fff; box-shadow:0 8px 20px #1820341f; color:#465269; font:12px/1.5 system-ui,sans-serif; }
 .tab-list { max-height: 225px; }
