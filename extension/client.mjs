@@ -145,7 +145,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
         track('Recovery Email Result',{result:'sent'});
         recoveryCloseTimer=scheduleClose(()=>{if(recovery.open){recovery.close();closePopup();}},3000);
       }
-      else if(result.sent===false){status.textContent=recoveryPurpose==='activation'?'No new purchase found for this email. Already used Pro?':'No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');$('switchToRecoveryBtn').hidden=recoveryPurpose!=='activation';track('Recovery Email Result',{result:'not_found'});}
+      else if(result.sent===false){status.textContent=recoveryPurpose==='activation'?'No new purchase found for this email.':'No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');$('switchToRecoveryBtn').hidden=recoveryPurpose!=='activation';track('Recovery Email Result',{result:'not_found'});}
       else throw new Error('INVALID_RESPONSE');
     }catch(e){
       status.classList.add('is-error');

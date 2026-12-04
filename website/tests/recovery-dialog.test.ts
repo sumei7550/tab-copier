@@ -88,7 +88,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       const activationEmail=get('recoverySendEmail').onclick();
       await Promise.resolve();await Promise.resolve();
       resolveRequest({ok:true,result:{sent:false}});await activationEmail;
-      assert.equal(get('recoveryEmailStatus').textContent,'No new purchase found for this email. Already used Pro?');
+      assert.equal(get('recoveryEmailStatus').textContent,'No new purchase found for this email.');
       assert.equal(get('switchToRecoveryBtn').hidden,false);
       assert.equal(get('recoveryDialog').open,true);
       const switchToRecovery=get('switchToRecoveryBtn').onclick();
