@@ -32,9 +32,10 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     function element(){const classes=new Set<string>();return {open:false,hidden:false,disabled:false,textContent:'',className:'',value:'',attrs:{} as any,children:[] as any[],classList:{toggle(name:string,on:boolean){on?classes.add(name):classes.delete(name);},add(name:string){classes.add(name);},remove(name:string){classes.delete(name);},contains(name:string){return classes.has(name);}},reportValidity(){return true;},setAttribute(k:string,v:string){this.attrs[k]=v;},addEventListener(){},append(...children:any[]){this.children.push(...children);},after(){},close(){this.open=false;},showModal(){this.open=true;}};}
     const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
     let resolveRequest:any,updates=0,requests=0,copied='',mailUrl='',closeCount=0,closeLater:(()=>void)|undefined;
+    const messages:string[]=[];
     Object.defineProperty(globalThis,'navigator',{configurable:true,value:{clipboard:{writeText:async(text:string)=>{copied=text;}}}});
     (globalThis as any).document={getElementById:get,createElement(){const node=element();created.push(node);return node;},querySelector:()=>get('footer')};
-    (globalThis as any).chrome={i18n:{getUILanguage:()=> 'zh-CN'},permissions:{contains:async()=>true},tabs:{create:async({url}:any)=>{mailUrl=url;}},runtime:{sendMessage:async(message:any)=>{if(message.type==='state')return {ok:true,result:{supportId:'TC-test-install'}};requests++;return new Promise(resolve=>{resolveRequest=resolve;});}}};
+    (globalThis as any).chrome={i18n:{getUILanguage:()=> 'zh-CN'},permissions:{contains:async()=>true},tabs:{create:async({url}:any)=>{mailUrl=url;}},runtime:{sendMessage:async(message:any)=>{if(message.type==='state')return {ok:true,result:{supportId:'TC-test-install'}};requests++;messages.push(message.type);return new Promise(resolve=>{resolveRequest=resolve;});}}};
     const dialogs=bindDialogs(async()=>{updates++;},()=>{closeCount++;},(callback:()=>void,delay:number)=>{assert.equal(delay,3000);closeLater=callback;return 0;});dialogs.upgrade();
     assert.equal(get('plansBtn').textContent,'See Plans');
     assert.equal(get('proClose').textContent,'Continue with Free');
@@ -46,6 +47,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     assert.equal(get('proDialog').open,false);assert.equal(get('supportDialog').open,false);
     const notice=created.find(node=>node.className==='restore-notice'),loading=get('restoreLoading');
     assert.equal(notice.hidden,true);assert.equal(loading.open,true);assert.equal(loading.attrs['aria-busy'],'true');assert.equal(restore.disabled,true);
+    assert.equal(get('restoreLoadingText').textContent,'Restoring your purchase...');
     await Promise.resolve();await Promise.resolve();
     await get('restorePurchaseBtn').onclick();assert.equal(requests,1,'duplicate restore is ignored');
     if(outcome==='cancel'){
@@ -63,6 +65,11 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     if(outcome==='active'){
       assert.equal(updates,1);assert.equal(get('supportDialog').open,false);
       assert.equal(get('recoveryDialog').open,false);
+      const activation=get('activateWebsiteBtn').onclick();
+      assert.equal(get('restoreLoadingText').textContent,'Checking your website purchase...');
+      await Promise.resolve();await Promise.resolve();
+      assert.equal(messages.at(-1),'activateWebsite');
+      resolveRequest({ok:true,result:{status:'contact'}});await activation;
     }else{
       assert.equal(updates,0);assert.equal(get('supportDialog').open,false);
       assert.equal(get('recoveryDialog').open,true);

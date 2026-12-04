@@ -155,6 +155,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     if(restoring)return;
     recoveryPurpose=purpose;
     restoring=true;
+    $('restoreLoadingText').textContent=purpose==='activation'?'Checking your website purchase...':'Restoring your purchase...';
     if(pro.open)pro.close();if(support.open)support.close();if(recovery.open)recovery.close();
     clearTimeout(successTimer);
     const buttons=[$('restorePurchaseBtn'),proRestore,$('activateWebsiteBtn')];
