@@ -30,7 +30,7 @@ body {
 .preview>summary { padding:9px 10px; background:#fafafa; }
 .preview-header { justify-content:flex-end; }
 .copy-options>summary:focus-visible,.preview>summary:focus-visible { outline:2px solid #1a73e8; outline-offset:2px; }
-.header .header-upgrade { display:inline-flex; align-items:center; justify-content:center; min-height:28px; margin:0 0 0 auto; padding:0 6px; font-size:12px; font-weight:400; }
+.header .header-upgrade { display:inline-flex; align-items:center; justify-content:center; min-height:28px; margin:0 0 0 auto; padding:0 6px; font-size:13px; font-weight:500; }
 .more-menu { flex-shrink:0; margin-left:auto; }
 .header-upgrade:not([hidden]) + .more-menu { margin-left:0; }
 .purchase-activation { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 6px; padding:8px 0 0; border-top:1px solid #eceef2; color:#687386; font:12px/1.4 system-ui,sans-serif; }
