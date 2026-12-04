@@ -30,7 +30,7 @@ body {
 .preview>summary { padding:9px 10px; background:#fafafa; }
 .preview-header { justify-content:flex-end; }
 .copy-options>summary:focus-visible,.preview>summary:focus-visible { outline:2px solid #1a73e8; outline-offset:2px; }
-.header .header-upgrade { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:28px; margin:0 0 0 auto; padding:0 6px; color:#3447a8; font-size:14px; font-weight:500; text-decoration:none; transition:color .15s ease; }
+.header .header-upgrade { display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:28px; margin:0 0 0 auto; padding:0 6px; color:#3447a8; font-size:14px; font-weight:600; text-decoration:none; transition:color .15s ease; }
 .header .header-upgrade svg { display:block; flex:none; }
 .header .header-upgrade:hover,.header .header-upgrade:focus-visible,.header .header-upgrade:active { color:#536dfe; text-decoration:none; }
 .more-menu { flex-shrink:0; margin-left:auto; }
