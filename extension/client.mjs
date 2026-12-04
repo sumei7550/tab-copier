@@ -77,7 +77,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   $('supportClose').setAttribute('aria-label','Close');$('supportClose').title='Close';$('supportClose').onclick=()=>support.close();
   $('plansBtn').onclick=async()=>{
     if($('plansBtn').disabled)return;
-    $('plansBtn').disabled=true;$('plansBtn').textContent='Preparing your checkout...';$('proStatus').textContent='';
+    $('plansBtn').disabled=true;$('plansBtn').textContent='Opening plans...';$('proStatus').textContent='';
     try{
       if(!config.publicKey){await chrome.tabs.create({url:new URL('/pricing',config.apiBase).href});pro.close();return;}
       await permission();const r=await send('buy');track('Checkout Opened');pro.close();await onChange();if(r.status==='active')result('Pro is active.');

@@ -158,7 +158,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
           <h2>{purchaseSource === 'website' ? 'Activate Pro in Tab Copier' : 'Open Tab Copier to use Pro'}</h2>
           {purchaseSource === 'website' ? <ol>
             <li>Open Tab Copier from the Chrome toolbar. If you have not installed it, <a href={storeUrl} target="_blank" rel="noopener noreferrer">install the extension</a> first. If its icon is hidden, open Chrome’s Extensions menu.</li>
-            <li>Below the free copy allowance, select <strong>Activate purchase</strong> and enter the email used at checkout.</li>
+            <li>Above the Copy selected button, select <strong>Activate Pro</strong> and enter the email used at checkout.</li>
             <li>Confirm the link sent to that inbox in the same Chrome browser, then reopen Tab Copier.</li>
           </ol> : <p>Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase.</p>}
         </div>

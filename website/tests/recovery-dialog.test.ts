@@ -13,7 +13,9 @@ test('See Plans opens public pricing when sandbox payment is not configured',asy
   const get=(id:string)=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
   (globalThis as any).document={getElementById:get,createElement:element,querySelector:()=>get('footer')};
   (globalThis as any).chrome={i18n:{getUILanguage:()=> 'en'},tabs:{create:async({url}:any)=>{opened=url;}},runtime:{sendMessage:async()=>{sent++;throw Error('buy should not start');}}};
-  const dialogs=bindDialogs();dialogs.upgrade();await get('plansBtn').onclick();
+  const dialogs=bindDialogs();dialogs.upgrade();const opening=get('plansBtn').onclick();
+  assert.equal(get('plansBtn').textContent,'Opening plans...');
+  await opening;
   assert.equal(opened,'http://localhost:3000/pricing');
   assert.equal(get('proDialog').open,false);
   assert.equal(get('proStatus').textContent,'');

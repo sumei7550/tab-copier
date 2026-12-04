@@ -17,8 +17,8 @@ test('popup and options provide every literal DOM target used by their scripts a
     assert.ok(html.includes('id="recoveryDialog"'),'recovery results have a dedicated dialog');
     if(surface==='popup'){
       const menu=html.match(/<nav class="more-menu-panel"[\s\S]*?<\/nav>/)?.[0]??'';
-      assert.ok(html.indexOf('id="activateWebsiteBtn"')>html.indexOf('id="quotaLabel"')&&html.indexOf('id="activateWebsiteBtn"')<html.indexOf('class="copy-toolbar"'),'website activation is visible above copy controls');
-      assert.ok(html.includes('Already bought Pro on the website?'),'activation entry explains who should use it');
+      assert.ok(html.indexOf('id="activateWebsiteBtn"')>html.indexOf('class="footer"')&&html.indexOf('id="activateWebsiteBtn"')<html.indexOf('id="copyBtn"'),'website activation is visible beside the copy action');
+      assert.ok(html.includes('Bought Pro on the website?'),'activation entry explains who should use it');
       assert.ok(!menu.includes('id="activateWebsiteBtn"'),'website activation is not buried in More');
     }
   }
