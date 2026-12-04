@@ -73,13 +73,6 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.equal(messages.at(-1),'activateWebsite');
       resolveRequest({ok:true,result:{status:'contact'}});await activation;
       assert.equal(get('recoverySendEmail').textContent,'Send link');
-      get('recoveryEmail').value='buyer@example.com';
-      const activationEmail=get('recoverySendEmail').onclick();
-      await Promise.resolve();await Promise.resolve();
-      resolveRequest({ok:true,result:{sent:false}});await activationEmail;
-      assert.equal(get('recoveryEmailStatus').textContent,'No new website purchase found. Check the email above. Already used Pro? Close this dialog, then choose More (⋯) → Restore purchase. A timed pass keeps its original end date.');
-      assert.equal(get('recoveryDialog').open,true);
-      assert.equal(get('recoveryEmail').value,'buyer@example.com');
       get('recoveryContact').onclick();
       assert.equal(get('supportIntro').textContent,'Tell us about your website purchase and we’ll help you activate Pro.');
       await get('mailBtn').onclick();
@@ -88,6 +81,24 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.ok(copied.includes('Subject: Tab Copier Website Purchase Activation'));
       assert.ok(copied.includes('Please help activate my Tab Copier Pro website purchase.'));
       assert.ok(!copied.includes('Please help restore my Tab Copier purchase.'));
+      const retryActivation=get('activateWebsiteBtn').onclick();
+      await Promise.resolve();await Promise.resolve();
+      resolveRequest({ok:true,result:{status:'contact'}});await retryActivation;
+      get('recoveryEmail').value='buyer@example.com';
+      const activationEmail=get('recoverySendEmail').onclick();
+      await Promise.resolve();await Promise.resolve();
+      resolveRequest({ok:true,result:{sent:false}});await activationEmail;
+      assert.equal(get('recoveryEmailStatus').textContent,'No new website purchase found. Check the email above. Already used Pro? A timed pass keeps its original end date.');
+      assert.equal(get('switchToRecoveryBtn').hidden,false);
+      assert.equal(get('recoveryDialog').open,true);
+      const switchToRecovery=get('switchToRecoveryBtn').onclick();
+      assert.equal(get('recoveryDialog').open,false);
+      await Promise.resolve();await Promise.resolve();
+      assert.equal(messages.at(-1),'restore');
+      resolveRequest({ok:true,result:{status:'contact'}});await switchToRecovery;
+      assert.equal(get('recoveryTitle').textContent,'Restore with your purchase email');
+      assert.equal(get('recoveryEmail').value,'buyer@example.com');
+      assert.equal(get('switchToRecoveryBtn').hidden,true);
     }else{
       assert.equal(updates,0);assert.equal(get('supportDialog').open,false);
       assert.equal(get('recoveryDialog').open,true);

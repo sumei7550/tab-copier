@@ -35,6 +35,8 @@ dialog .pro-restore-link:hover { text-decoration:underline; }
 .recovery-email-options p{margin:0;color:#536176;font:12px/1.5 system-ui,sans-serif}
 .recovery-email-options p:empty{display:none}
 .recovery-email-options p.is-error{color:#a43a24}
+.recovery-email-options .recovery-switch{justify-self:start;width:auto;margin:0;padding:0;border:0;background:none;color:#3447c6;font:600 12px/1.5 system-ui,sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.recovery-email-options .recovery-switch:hover{color:#2537ad}
 .support-fallback { color:#747b86; font:12px/1.6 system-ui,sans-serif; }
 #supportDialog .support-fallback button { border:0; background:none; color:#1a73e8; padding:0; margin:0; font:inherit; }
 #supportDialog .support-fallback button:hover { text-decoration:underline; }

@@ -65,6 +65,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     $('recoveryHelpText').textContent=manual?"Can't use this email?":'Still need help?';
     $('recoveryEmailStatus').textContent='';
     $('recoveryEmailStatus').classList.remove('is-error');
+    $('switchToRecoveryBtn').hidden=true;
     if(!recovery.open)recovery.showModal();
   }
   $('proTitle').textContent='Tab Copier Pro';$('proDescription').textContent=proDescription;$('plansBtn').textContent=label('viewPlans');$('proClose').textContent=label('cancel');
@@ -135,7 +136,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   $('recoverySendEmail').onclick=async()=>{
     const field=$('recoveryEmail'),status=$('recoveryEmailStatus'),button=$('recoverySendEmail');
     if(!field.reportValidity())return;
-    button.disabled=true;button.textContent='Checking…';status.textContent='';status.classList.remove('is-error');
+    button.disabled=true;button.textContent='Checking…';status.textContent='';status.classList.remove('is-error');$('switchToRecoveryBtn').hidden=true;
     track('Recovery Email Requested');
     try{
       await permission();const result=await send('emailRecovery',{email:field.value.trim(),purpose:recoveryPurpose});
@@ -144,7 +145,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
         track('Recovery Email Result',{result:'sent'});
         recoveryCloseTimer=scheduleClose(()=>{if(recovery.open){recovery.close();closePopup();}},3000);
       }
-      else if(result.sent===false){status.textContent=recoveryPurpose==='activation'?"No new website purchase found. Check the email above. Already used Pro? Close this dialog, then choose More (⋯) → Restore purchase. A timed pass keeps its original end date.":'No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');track('Recovery Email Result',{result:'not_found'});}
+      else if(result.sent===false){status.textContent=recoveryPurpose==='activation'?"No new website purchase found. Check the email above. Already used Pro? A timed pass keeps its original end date.":'No recoverable purchase found for this email address. Check the address above or contact support.';status.classList.add('is-error');$('switchToRecoveryBtn').hidden=recoveryPurpose!=='activation';track('Recovery Email Result',{result:'not_found'});}
       else throw new Error('INVALID_RESPONSE');
     }catch(e){
       status.classList.add('is-error');
@@ -193,6 +194,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   proRestore.onclick=()=>restore();
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=()=>restore();
   $('activateWebsiteBtn').onclick=()=>restore('activation');
+  $('switchToRecoveryBtn').onclick=()=>restore('recovery');
   return {
     update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;$('activateWebsiteBtn').hidden=active;const activationPrompt=document.getElementById('activateWebsitePrompt');if(activationPrompt)activationPrompt.hidden=active;if(active&&pro.open)pro.close();},
     upgrade(){if(active||restoring)return;$('proClose').textContent=label('cancel');proRestore.textContent=proRestoreLabel;proRestore.onclick=()=>restore();track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
