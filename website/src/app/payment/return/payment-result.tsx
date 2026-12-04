@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { pollPayment } from '@/lib/payment-poll';
 import { orderPath, paymentResultPath } from '@/lib/purchase-routes';
 import {trackWeb} from '@/lib/web-analytics';
+import {storeUrl} from '@/app/marketing/components';
 import './receipt.css';
 
 const copy = {
@@ -154,8 +155,12 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
 
       {status === 'paid' && (
         <div className="payment-receipt-next">
-          <h2>{purchaseSource === 'website' ? 'Open Tab Copier to activate Pro' : 'Open Tab Copier to use Pro'}</h2>
-          <p>{purchaseSource === 'website' ? 'Open or install Tab Copier, select Activate Pro at the top of the extension, then confirm the email link to finish activation.' : 'Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase.'}</p>
+          <h2>{purchaseSource === 'website' ? 'Activate Pro in Tab Copier' : 'Open Tab Copier to use Pro'}</h2>
+          {purchaseSource === 'website' ? <ol>
+            <li>Open Tab Copier from the Chrome toolbar. If you have not installed it, <a href={storeUrl} target="_blank" rel="noopener noreferrer">install the extension</a> first. If its icon is hidden, open Chrome’s Extensions menu.</li>
+            <li>Below the free copy allowance, select <strong>Activate purchase</strong> and enter the email used at checkout.</li>
+            <li>Confirm the link sent to that inbox in the same Chrome browser, then reopen Tab Copier.</li>
+          </ol> : <p>Open Tab Copier from the Chrome toolbar or Extensions menu to sync your purchase.</p>}
         </div>
       )}
       {['pending','review'].includes(status) && orderId && <button className="payment-receipt-retry"

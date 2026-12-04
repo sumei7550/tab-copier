@@ -45,7 +45,7 @@ export default function Recovery(){
         <h1 id="recovery-title" tabIndex={-1} ref={heading}>{activation?(confirmed?'Open Tab Copier to activate Pro':'Confirm purchase activation'):(confirmed?'Open Tab Copier to restore Pro':'Confirm purchase recovery')}</h1>
         <p className="recovery-intro">{activation?(confirmed?'Open Tab Copier in the same Chrome browser to finish activation.':'Confirm the activation request from your Tab Copier extension. Your access period begins when Pro activates.'):(confirmed?'Open Tab Copier in the same Chrome browser. Pro will restore automatically when the extension opens.':'Confirm the recovery request from your Tab Copier extension. Your plan keeps its original expiration date.')}</p>
         {confirmed?<>
-          <div className="recovery-next"><h2>Still showing Free?</h2><p>In Tab Copier, {activation?<>select <strong>Activate Pro</strong> at the top to retry.</>:<>open <strong>More (⋯)</strong> and select <strong>Restore purchase</strong> to retry.</>}</p></div>
+          <div className="recovery-next"><h2>Still showing Free?</h2><p>In Tab Copier, {activation?<>select <strong>Activate purchase</strong> below the free copy allowance to retry.</>:<>open <strong>More (⋯)</strong> and select <strong>Restore purchase</strong> to retry.</>}</p></div>
         </>:<>
           {error&&<p className="recovery-error" role="alert">{error}</p>}
           <button type="button" className="recovery-primary" disabled={!ready||busy} onClick={confirm}>{busy?'Confirming…':activation?'Confirm activation':'Confirm recovery'}<span aria-hidden="true">→</span></button>

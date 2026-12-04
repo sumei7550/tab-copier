@@ -47,7 +47,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
     assert.equal(get('proDialog').open,false);assert.equal(get('supportDialog').open,false);
     const notice=created.find(node=>node.className==='restore-notice'),loading=get('restoreLoading');
     assert.equal(notice.hidden,true);assert.equal(loading.open,true);assert.equal(loading.attrs['aria-busy'],'true');assert.equal(restore.disabled,true);
-    assert.equal(get('restoreLoadingText').textContent,'Restoring your purchase...');
+    assert.equal(get('restoreLoadingText').textContent,'Restoring your Pro access...');
     await Promise.resolve();await Promise.resolve();
     await get('restorePurchaseBtn').onclick();assert.equal(requests,1,'duplicate restore is ignored');
     if(outcome==='cancel'){

@@ -25,6 +25,7 @@ test('active entitlement closes stale paywall, hides upgrade entry and prevents 
   dialogs.update({claims:{plan:'trial'}});
   assert.equal(node('proDialog').open,false);assert.equal(node('upgradeBtn').hidden,true);
   assert.equal(node('restorePurchaseBtn').hidden,true);
+  assert.equal(node('activateWebsitePrompt').hidden,true);
   dialogs.upgrade();assert.equal(node('proDialog').open,false);
-  dialogs.update({claims:null});dialogs.upgrade();assert.equal(node('proDialog').open,true);
+  dialogs.update({claims:null});assert.equal(node('activateWebsitePrompt').hidden,false);dialogs.upgrade();assert.equal(node('proDialog').open,true);
 });

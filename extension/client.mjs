@@ -39,13 +39,14 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   proRecovery.className='pro-recovery';
   proRestore.type='button';proRestore.className='pro-restore-link';
   const proRestoreLabel='Already purchased? Restore purchase';
+  const activateLabel=$('activateWebsiteBtn').textContent;
   proRestore.textContent=proRestoreLabel;
   proRecovery.append(proRestore);pro.append(proRecovery);
   restoreNotice.append(restoreStatus);
   const footer=document.querySelector('.footer');
   if(footer)footer.append(restoreNotice);else $('restorePurchaseBtn').after(restoreNotice);
   let active=false,restoring=false,successTimer,recoveryCloseTimer,recoveryPurpose='recovery';
-  $('restoreLoadingText').textContent='Restoring your purchase...';
+  $('restoreLoadingText').textContent='Restoring your Pro access...';
   $('restoreSlowHint').textContent='This is taking longer than usual. You can stop waiting.';
   $('restoreCancel').textContent='Stop waiting';
   loading.addEventListener('cancel',event=>{event.preventDefault();if(!$('restoreCancel').hidden)$('restoreCancel').onclick?.();});
@@ -155,11 +156,11 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
     if(restoring)return;
     recoveryPurpose=purpose;
     restoring=true;
-    $('restoreLoadingText').textContent=purpose==='activation'?'Checking your website purchase...':'Restoring your purchase...';
+    $('restoreLoadingText').textContent=purpose==='activation'?'Checking your website purchase...':'Restoring your Pro access...';
     if(pro.open)pro.close();if(support.open)support.close();if(recovery.open)recovery.close();
     clearTimeout(successTimer);
     const buttons=[$('restorePurchaseBtn'),proRestore,$('activateWebsiteBtn')];
-    for(const button of buttons){button.disabled=true;button.textContent=purpose==='activation'?'Checking website purchase...':'Restoring your purchase...';}
+    for(const button of buttons){button.disabled=true;button.textContent=purpose==='activation'?'Checking website purchase...':'Restoring your Pro access...';}
     restoreNotice.hidden=true;
     $('restoreSlowHint').hidden=true;$('restoreCancel').hidden=true;
     loading.setAttribute('aria-busy','true');loading.showModal();
@@ -185,13 +186,13 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
       closeLoading();if(cancelled)return;
       const mode=restoreErrorMode(e);track('Restore Purchase Result',{status:mode});openRecoveryGuide(mode);
     }
-    finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:button===$('activateWebsiteBtn')?'Activate Pro':label('restore');}}
+    finally{closeLoading();restoring=false;for(const button of buttons){button.disabled=false;button.textContent=button===proRestore?proRestoreLabel:button===$('activateWebsiteBtn')?activateLabel:label('restore');}}
   }
   proRestore.onclick=()=>restore();
   $('restorePurchaseBtn').textContent=label('restore');$('restorePurchaseBtn').onclick=()=>restore();
   $('activateWebsiteBtn').onclick=()=>restore('activation');
   return {
-    update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;$('activateWebsiteBtn').hidden=active;if(active&&pro.open)pro.close();},
+    update(state){active=!!state.claims;$('upgradeBtn').hidden=active;$('restorePurchaseBtn').hidden=active;$('activateWebsiteBtn').hidden=active;const activationPrompt=document.getElementById('activateWebsitePrompt');if(activationPrompt)activationPrompt.hidden=active;if(active&&pro.open)pro.close();},
     upgrade(){if(active||restoring)return;$('proClose').textContent=label('cancel');proRestore.textContent=proRestoreLabel;proRestore.onclick=()=>restore();track('Upgrade Viewed');if(support.open)support.close();if(recovery.open)recovery.close();$('proContext').textContent='';$('proStatus').textContent='';if(!pro.open)pro.showModal();},
     contact(){showSupport(false);}
   };
