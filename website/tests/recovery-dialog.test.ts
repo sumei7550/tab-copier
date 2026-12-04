@@ -73,6 +73,13 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.equal(messages.at(-1),'activateWebsite');
       resolveRequest({ok:true,result:{status:'contact'}});await activation;
       assert.equal(get('recoverySendEmail').textContent,'Send link');
+      get('recoveryEmail').value='buyer@example.com';
+      const activationEmail=get('recoverySendEmail').onclick();
+      await Promise.resolve();await Promise.resolve();
+      resolveRequest({ok:true,result:{sent:false}});await activationEmail;
+      assert.equal(get('recoveryEmailStatus').textContent,'No new website purchase found. Check the email above. Already used Pro? Close this dialog, then choose More (⋯) → Restore purchase. A timed pass keeps its original end date.');
+      assert.equal(get('recoveryDialog').open,true);
+      assert.equal(get('recoveryEmail').value,'buyer@example.com');
       get('recoveryContact').onclick();
       assert.equal(get('supportIntro').textContent,'Tell us about your website purchase and we’ll help you activate Pro.');
       await get('mailBtn').onclick();
