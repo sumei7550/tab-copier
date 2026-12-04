@@ -161,7 +161,7 @@ export default function PaymentResult({ view }: { view: 'return' | 'success' | '
             <p><a href="/pricing#activate-in-extension">See the activation steps</a> · <a href={storeUrl} target="_blank" rel="noopener noreferrer">Install Tab Copier</a></p>
           </> : <>
             <p>Reopen Tab Copier. It usually activates Pro automatically after payment.</p>
-            <p>Still showing Free? Open <strong>More (⋯)</strong> → <strong>Restore purchase</strong>. <a href="/pricing#activate-in-extension">See both purchase paths</a>.</p>
+            <p>Still showing Free? In Tab Copier, open <strong>More (⋯)</strong> → <strong>Restore purchase</strong> and follow the prompts to activate Pro. <a href="/pricing#activate-in-extension">See activation help</a>.</p>
           </>}
         </div>
       )}
