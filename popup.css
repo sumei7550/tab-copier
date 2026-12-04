@@ -36,8 +36,8 @@ body {
 .more-menu { flex-shrink:0; margin-left:auto; }
 .header-upgrade:not([hidden]) + .more-menu { margin-left:0; }
 .purchase-activation { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px 6px; padding:8px 0 0; border-top:1px solid #eceef2; color:#687386; font:12px/1.4 system-ui,sans-serif; }
-.purchase-activation button { padding:0; border:0; background:none; color:#3447c6; font:600 12px/1.4 system-ui,sans-serif; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
-.purchase-activation button:hover { color:#2537ad; }
+.purchase-activation button { padding:0; border:0; background:none; color:#3447c6; font:600 12px/1.4 system-ui,sans-serif; text-decoration:underline; text-underline-offset:2px; cursor:pointer; transition:color .15s ease; }
+.purchase-activation button:hover,.purchase-activation button:focus-visible { color:#536dfe; text-decoration-thickness:2px; }
 .purchase-activation button:disabled { opacity:.55; cursor:wait; }
 .more-menu summary { display:flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; background:#f4f5f7; color:#5f6368; cursor:pointer; list-style:none; }
 .header .more-menu summary { background:transparent; color:#687386; }
