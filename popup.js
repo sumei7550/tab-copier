@@ -53,7 +53,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('dedupLabel').textContent=t('removeDuplicates');$('dedupHelp').textContent=label('duplicateHelp');$('includeGroupLabel').textContent=label('includeGroup');
     $('preserveGroupsLabel').textContent=ui('preserve');
     $('filterInput').placeholder=t('filterTabs');$('filterInput').setAttribute('aria-label',t('filterTabs'));$('previewHeading').textContent=t('preview');$('refreshPreviewBtn').textContent=t('refreshPreview');$('settingsLink').textContent=t('settings');
-    $('upgradeBtn').textContent=label('upgrade');$('contactBtn').textContent=label('contact');
+    $('upgradeLabel').textContent=label('upgrade');$('contactBtn').textContent=label('contact');
   }
   const updateQuotaCountdown=bindQuotaCountdown($('quotaResetLabel'),sync,chrome.i18n.getUILanguage().startsWith('zh'),true);
   async function sync(){
