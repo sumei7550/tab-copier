@@ -13,13 +13,13 @@ export function createQuotaClock(monotonic = () => performance.now()) {
   };
 }
 
-export function bindQuotaCountdown(element, refresh, zh = false) {
+export function bindQuotaCountdown(element, refresh, zh = false, compact = false) {
   let deadline, refreshing=false;
   function tick() {
     if (deadline===undefined) return;
     const seconds=Math.max(0,Math.ceil((deadline-performance.now())/1000));
     const time=[Math.floor(seconds/3600),Math.floor(seconds%3600/60),seconds%60].map(v=>String(v).padStart(2,'0')).join(':');
-    element.textContent=seconds ? (zh?`距重置 ${time}（UTC 00:00）`:`Resets in ${time} (00:00 UTC)`) : (zh?'正在确认新一天的额度…':'Checking the new daily allowance…');
+    element.textContent=seconds ? (zh?`距重置 ${time}${compact?'':'（UTC 00:00）'}`:`Resets in ${time}${compact?'':' (00:00 UTC)'}`) : (zh?'正在确认新一天的额度…':'Checking the new daily allowance…');
     if(!seconds&&!refreshing){refreshing=true;Promise.resolve().then(refresh).catch(()=>{}).finally(()=>{setTimeout(()=>{refreshing=false;},30_000);});}
   }
   const timer=setInterval(tick,1000);

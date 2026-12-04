@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('filterInput').placeholder=t('filterTabs');$('filterInput').setAttribute('aria-label',t('filterTabs'));$('previewHeading').textContent=t('preview');$('refreshPreviewBtn').textContent=t('refreshPreview');$('settingsLink').textContent=t('settings');
     $('upgradeBtn').textContent=label('upgrade');$('contactBtn').textContent=label('contact');
   }
-  const updateQuotaCountdown=bindQuotaCountdown($('quotaResetLabel'),sync,chrome.i18n.getUILanguage().startsWith('zh'));
+  const updateQuotaCountdown=bindQuotaCountdown($('quotaResetLabel'),sync,chrome.i18n.getUILanguage().startsWith('zh'),true);
   async function sync(){
     state=await send('state');settings={...effectiveSettings(state.settings,state.access),...previewOverrides};
     dialogs.update(state);
