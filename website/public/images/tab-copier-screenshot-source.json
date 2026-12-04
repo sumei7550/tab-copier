@@ -1,0 +1,7 @@
+{
+  "version": "1.3.0",
+  "versionName": "1.3.0 sandbox — not for store release",
+  "builtPopupSha256": "09297c3227f8d26a57ccc990c334e096f66567d449af7be1105a336edfe09997",
+  "builtCssSha256": "7fbb8fa2f6556c805957330dc951473c66b99531d4a9ba0591466123ca7af4cd",
+  "note": "Rendered from sandbox build HTML/CSS with illustrative tab data; no extension APIs or payment actions ran."
+}

@@ -233,7 +233,7 @@ export default function Pricing() {
               <li><strong>Confirm your email.</strong><span>Enter the same Purchase Email, then open the confirmation link sent to that inbox in the same Chrome browser.</span></li>
               <li><strong>Reopen Tab Copier.</strong><span>Pro becomes available after activation. A timed pass starts when Pro activates.</span></li>
             </ol>
-            <figure className="marketing-pricing-activation-shot"><img src="/images/tab-copier-activate-footer.png" alt="Tab Copier popup footer showing Activate Pro below Copy selected" /><figcaption>In the current popup, Activate Pro is below Copy selected.</figcaption></figure>
+            <figure className="marketing-pricing-activation-shot"><img src="/images/tab-copier-activate-footer-current.png" width="720" height="76" alt="Tab Copier popup footer showing Activate Pro below Copy selected" /><figcaption>In the current popup, Activate Pro is below Copy selected.</figcaption></figure>
             <p className="marketing-pricing-activation-note">Already activated Pro before? Open More (⋯) → Restore purchase instead. A timed pass keeps its original end date.</p>
           </div>
           <div className="marketing-pricing-activation-card marketing-pricing-activation-extension">

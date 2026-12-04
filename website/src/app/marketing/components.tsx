@@ -13,8 +13,8 @@ export function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 export function ProductShot({ variant = 'markdown', caption }: { variant?: 'markdown' | 'urls'; caption?: string }) {
-  const url = variant === 'markdown' ? '/images/tab-copier-markdown.jpg' : '/images/tab-copier-urls.jpg';
-  return <figure className="marketing-shot"><img src={url} alt={variant === 'markdown' ? 'Current Tab Copier extension interface showing selected tabs and Markdown preview' : 'Current Tab Copier extension interface showing URLs-only output'} />{caption && <figcaption>{caption}</figcaption>}</figure>;
+  const url = variant === 'markdown' ? '/images/tab-copier-markdown-current.png' : '/images/tab-copier-urls-current.png';
+  return <figure className="marketing-shot"><img src={url} width="720" height="600" alt={variant === 'markdown' ? 'Current Tab Copier extension interface showing selected tabs and Markdown preview' : 'Current Tab Copier extension interface showing URLs-only output'} />{caption && <figcaption>{caption}</figcaption>}</figure>;
 }
 
 export function UpgradeCta() {
@@ -22,7 +22,7 @@ export function UpgradeCta() {
 }
 
 export function RestoreFaq() {
-  return <details className="marketing-faq-item"><summary>How do I restore a Pro purchase?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>Open Tab Copier in the same Chrome browser, select More (⋯), then Restore purchase. The extension first checks your existing access. If it asks for your purchase email, enter the address used at checkout and open the confirmation link sent to that inbox. Confirm on the website, then reopen the extension. The original plan expiration date still applies.</p><figure className="marketing-recovery-shot"><img src="/images/tab-copier-recovery.jpg" alt="Current Tab Copier extension purchase email recovery dialog" /><figcaption>Current extension UI · purchase email step</figcaption></figure></div></details>;
+  return <details className="marketing-faq-item"><summary>How do I restore a Pro purchase?<span aria-hidden="true">+</span></summary><div className="marketing-faq-answer"><p>Open Tab Copier in the same Chrome browser, select More (⋯), then Restore purchase. The extension first checks your existing access. If it asks for your purchase email, enter the address used at checkout and open the confirmation link sent to that inbox. Confirm on the website, then reopen the extension. The original plan expiration date still applies.</p><figure className="marketing-recovery-shot"><img src="/images/tab-copier-recovery-current.png" width="720" height="600" alt="Current Tab Copier extension purchase email recovery dialog" /><figcaption>Current extension UI · purchase email step</figcaption></figure></div></details>;
 }
 
 export const freeProRows = [
