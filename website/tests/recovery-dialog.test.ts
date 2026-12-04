@@ -81,6 +81,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
       assert.ok(copied.includes('Subject: Tab Copier Website Purchase Activation'));
       assert.ok(copied.includes('Please help activate my Tab Copier Pro website purchase.'));
       assert.ok(!copied.includes('Please help restore my Tab Copier purchase.'));
+      assert.ok(copied.includes('Purchase Email:\nPayPal account (email or phone, if used):'));
       const retryActivation=get('activateWebsiteBtn').onclick();
       await Promise.resolve();await Promise.resolve();
       resolveRequest({ok:true,result:{status:'contact'}});await retryActivation;
@@ -141,7 +142,7 @@ test('restore leaves paywall, shows loading, and opens guidance only after an un
         assert.equal(new URL(mailUrl).searchParams.get('subject'),'Tab Copier Purchase Recovery');
         await get('copyTemplateBtn').onclick();
         assert.ok(copied.startsWith('To: sumei7550@outlook.com\nSubject: Tab Copier Purchase Recovery\n\n'));
-        assert.ok(copied.includes('Reference: TC-test-install'));assert.ok(copied.includes('Purchase contact email:'));
+        assert.ok(copied.includes('Reference: TC-test-install'));assert.ok(copied.includes('Purchase Email:\nPayPal account (email or phone, if used):'));
         assert.ok(get('supportStatus').textContent.startsWith('Email template copied.'));
         dialogs.contact();
         await get('copyTemplateBtn').onclick();

@@ -93,7 +93,7 @@ export function bindDialogs(onChange=()=>{}, closePopup=()=>window.close(), sche
   async function emailTemplate(kind){
     const state=await send('state').catch(()=>null);
     const reference='Reference: '+(state?.supportId??'');
-    const paymentDetails='Purchase contact email:\nPayPal payer email (optional):\nPayPal transaction ID (if available):';
+    const paymentDetails='Purchase Email:\nPayPal account (email or phone, if used):\nPayPal transaction ID (if available):';
     const intro=kind==='activation'?'Please help activate my Tab Copier Pro website purchase.\n\n'+reference+'\n'+paymentDetails+'\nIssue description:'
       :kind==='recovery'?'Please help restore my Tab Copier purchase.\n\n'+reference+'\n'+paymentDetails+'\nIssue description:'
       :'Describe your issue:\n\n'+reference+'\n\nFor payment or recovery only:\n'+paymentDetails;
