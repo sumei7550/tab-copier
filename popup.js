@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('dedupToggle').checked=settings.removeDuplicates;$('includeGroupName').checked=settings.includeGroupName;
     const zh=chrome.i18n.getUILanguage().startsWith('zh');
     $('quotaSummary').textContent=state.claims?(zh?'Pro 已激活':'Pro active'):state.access.unlimited?(zh?'原有权益':'Original access'):(zh?`免费 · 今日剩余 ${state.remaining} 次`:`Free · ${state.remaining} ${state.remaining===1?'copy':'copies'} left today`);
-    $('quotaLabel').textContent=state.claims?label('pro'):state.access.unlimited?label('legacy'):label('free',state.remaining)+' · '+label('freeLimit',freeCopyLimit);updateQuotaCountdown(state);
+    updateQuotaCountdown(state);
     if(state.networkIssue)toast(label('serviceError'),true);
   }
   async function loadTabs(){
