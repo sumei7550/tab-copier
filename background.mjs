@@ -65,7 +65,7 @@ async function initializeStorage() {
 function initialize(){if(!initFlight)initFlight=initializeStorage().finally(()=>{initFlight=undefined;});return initFlight;}
 async function verify(envelope) {
   if (!config.publicKey) throw new Error('PAYMENT_NOT_CONFIGURED');
-  const claims = await verifyEntitlement(envelope, config.publicKey).catch(() => { throw new Error('LICENSE_VERIFICATION_FAILED'); });
+  const claims = await verifyEntitlement(envelope, config.publicKey, Date.now(), config.environment).catch(() => { throw new Error('LICENSE_VERIFICATION_FAILED'); });
   if (claims.keyId !== config.keyId || claims.environment !== config.environment) throw new Error('UNTRUSTED_LICENSE');
   return claims;
 }

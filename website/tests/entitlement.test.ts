@@ -10,6 +10,12 @@ function envelope(c: Record<string, unknown>) { const payload = Buffer.from(JSON
 test('accept a valid sandbox signed entitlement', async () => {
   assert.equal((await verifyEntitlement(envelope(claims()), pem, now)).plan, 'trial');
 });
+test('live build accepts only live signed entitlements', async () => {
+  const live = envelope({ ...claims(), environment: 'live' });
+  assert.equal((await verifyEntitlement(live, pem, now, 'live')).environment, 'live');
+  await assert.rejects(verifyEntitlement(envelope(claims()), pem, now, 'live'));
+  await assert.rejects(verifyEntitlement(live, pem, now, 'sandbox'));
+});
 test('reject altered payload or signature, even when payload appears active', async () => {
   const p = envelope(claims()); p.payload = Buffer.from(JSON.stringify({ ...claims(), plan: 'lifetime' })).toString('base64url');
   await assert.rejects(verifyEntitlement(p, pem, now));

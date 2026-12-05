@@ -69,6 +69,16 @@ test('refund may resolve its order through the trusted PayPal capture link', asy
   assert.equal(lookedUp.length, 1);
 });
 
+test('live event links accept only live PayPal hosts', async () => {
+  const live = event('PAYMENT.CAPTURE.REFUNDED', { links: [{ rel: 'up', href: 'https://api-m.paypal.com/v2/payments/captures/CAP123' }] });
+  const actions = { environment: 'live' as const, paypal: async () => ({ supplementary_data: { related_ids: { order_id: 'ORDER123' } } }), orderStatus: async () => 'paid', settle: async () => {}, revoke: async () => true };
+  assert.equal(await applyPaymentEvent(live, actions), 'applied');
+  live.resource.links[0].href = 'https://api-m.sandbox.paypal.com/v2/payments/captures/CAP123';
+  await assert.rejects(applyPaymentEvent(live, actions), /EVENT_REQUIRES_RECONCILIATION/);
+  assert.equal(nextPayPalEventsPath([{ rel: 'next', href: 'https://api-m.paypal.com/v1/notifications/webhooks-events?page=2' }], 'live'), '/v1/notifications/webhooks-events?page=2');
+  assert.throws(() => nextPayPalEventsPath([{ rel: 'next', href: 'https://api-m.sandbox.paypal.com/v1/notifications/webhooks-events?page=2' }], 'live'), /INVALID_PAYPAL_PAGE/);
+});
+
 test('recent PayPal event scan follows only trusted pagination and rejects incomplete scans', async () => {
   const visited: string[] = [], processed: string[] = [];
   const paypal = async (path: string) => {

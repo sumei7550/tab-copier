@@ -1,5 +1,5 @@
 import 'server-only';
-import {ApiError,db,env,uuid} from './server';
+import {ApiError,db,env,paymentEnvironment,uuid} from './server';
 import {paypalClient} from './paypal';
 import {RecoveryError,recoveryInput,reviewRecovery,type RecoveryStore} from './recovery-review';
 import {resolveTransaction,selectedEmailOrder,TransactionLookupRequired,OrderChoicesRequired,type LookupStore,type LookupOrder} from './transaction-lookup';
@@ -10,7 +10,7 @@ export async function adminReview(input:unknown){
   const supplied=input as any;
   const call=paypalClient(),merchant=env('PAYPAL_MERCHANT_ID');
   async function findOrder(column:string,value:string){
-    const {data,error}=await store.from('orders').select(fields).eq(column,value).eq('environment','sandbox').maybeSingle();
+    const {data,error}=await store.from('orders').select(fields).eq(column,value).eq('environment',paymentEnvironment()).maybeSingle();
     if(error)throw new ApiError('STORAGE_UNAVAILABLE',503);return data;
   }
   const lookup:LookupStore={
@@ -42,7 +42,7 @@ export async function adminReview(input:unknown){
       const candidates=new Map<string,LookupOrder>();
       for(const [column,value] of [['purchase_email',normalized.email],['paypal_payer_email',normalized.paypalEmail]] as const){
         if(!value)continue;
-        const {data,error}=await store.from('orders').select(fields).eq(column,value).eq('environment','sandbox').eq('status','paid').order('paid_at',{ascending:false}).limit(20);
+        const {data,error}=await store.from('orders').select(fields).eq(column,value).eq('environment',paymentEnvironment()).eq('status','paid').order('paid_at',{ascending:false}).limit(20);
         if(error)throw new ApiError('STORAGE_UNAVAILABLE',503);
         for(const row of data??[])candidates.set(row.id,row);
       }

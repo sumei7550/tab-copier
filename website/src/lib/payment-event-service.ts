@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiError, db, rpc } from './server';
+import { ApiError, db, paymentEnvironment, rpc } from './server';
 import { paypal } from './paypal';
 import { settle } from './settle';
 import { applyPaymentEvent, validPaymentEvent, type PaymentEvent } from './payment-events';
@@ -18,6 +18,7 @@ export async function recordPaymentEvent(event: PaymentEvent) {
   let result: Awaited<ReturnType<typeof applyPaymentEvent>>;
   try {
     result = await applyPaymentEvent(event, {
+      environment: paymentEnvironment(),
       paypal,
       orderStatus: async providerOrderId => {
         const { data, error } = await store.from('orders').select('status')

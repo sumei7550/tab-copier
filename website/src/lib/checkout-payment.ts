@@ -1,6 +1,6 @@
 import { isPlan, plans } from './plans.ts';
 
-export function existingPaymentAction(provider: any, expectedId: string) {
+export function existingPaymentAction(provider: any, expectedId: string, environment: 'sandbox'|'live' = 'sandbox') {
   if (!provider || provider.id !== expectedId) throw new Error('PAYMENT_REQUIRES_REVIEW');
   const payments=(provider.purchase_units ?? []).flatMap((unit:any)=>[
     ...(unit.payments?.captures ?? []),...(unit.payments?.authorizations ?? []),
@@ -8,13 +8,13 @@ export function existingPaymentAction(provider: any, expectedId: string) {
   if (payments.length || ['APPROVED','COMPLETED'].includes(provider.status)) return {kind:'confirm'} as const;
   if (provider.status==='VOIDED') return {kind:'replace'} as const;
   if (!['CREATED','PAYER_ACTION_REQUIRED'].includes(provider.status)) throw new Error('PAYMENT_REQUIRES_REVIEW');
-  return {kind:'resume',url:approvalLink(provider)} as const;
+  return {kind:'resume',url:approvalLink(provider, environment)} as const;
 }
 
-export function approvalLink(provider:any):string {
+export function approvalLink(provider:any, environment: 'sandbox'|'live' = 'sandbox'):string {
   const link=provider?.links?.find((link:any)=>['payer-action','approve'].includes(link.rel))?.href;
   let url:URL;try{url=new URL(link);}catch{throw new Error('PAYPAL_APPROVAL_UNAVAILABLE');}
-  if(url.protocol!=='https:' || url.hostname!=='www.sandbox.paypal.com' || url.username || url.password || url.port) throw new Error('PAYPAL_APPROVAL_UNAVAILABLE');
+  if(url.protocol!=='https:' || url.hostname!==(environment==='sandbox'?'www.sandbox.paypal.com':'www.paypal.com') || url.username || url.password || url.port) throw new Error('PAYPAL_APPROVAL_UNAVAILABLE');
   return url.href;
 }
 

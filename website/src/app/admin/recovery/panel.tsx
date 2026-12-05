@@ -29,7 +29,7 @@ const errors:Record<string,string>={
   STORAGE_UNAVAILABLE:'数据库暂不可用。请确认已执行 005 迁移，稍后重试。',
   PAYPAL_AUTH_UNAVAILABLE:'PayPal 身份验证暂不可用，请检查 Vercel 的沙盒应用配置。',
   PAYPAL_REQUEST_FAILED:'暂时无法向 PayPal 核实交易，请稍后重试。',
-  LIVE_DISABLED:'此管理页面当前仅支持沙盒环境。'
+  LIVE_DISABLED:'当前支付环境不可用。'
 };
 const date=(value:string|null)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'无套餐到期时间';
 export default function RecoveryAdmin(){

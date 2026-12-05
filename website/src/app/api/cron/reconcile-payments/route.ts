@@ -1,4 +1,4 @@
-import { ApiError, db, env, route } from '@/lib/server';
+import { ApiError, db, env, paymentEnvironment, route } from '@/lib/server';
 import { paypal } from '@/lib/paypal';
 import { cronAuthorized } from '@/lib/cron-auth';
 import { recordPaymentEvent } from '@/lib/payment-event-service';
@@ -31,7 +31,7 @@ export const GET = route(async req => {
   try {
     await scanRecentPaymentEvents(paypal, async event => {
       try {
-        const orderId = await paymentEventOrderId(event, paypal);
+        const orderId = await paymentEventOrderId(event, paypal, paymentEnvironment());
         if (!orderId) throw new Error('EVENT_REQUIRES_RECONCILIATION');
         const { data: order, error: lookupError } = await store.from('orders')
           .select('id').eq('provider_order_id', orderId).maybeSingle();
@@ -43,7 +43,7 @@ export const GET = route(async req => {
         failed++;
         console.error('Payment event reconciliation failed', event.id, failure instanceof ApiError ? failure.code : 'PROCESSING_FAILED');
       }
-    });
+    }, Date.now(), paymentEnvironment());
   } catch (failure) {
     failed++;
     console.error('PayPal event scan failed', failure instanceof Error ? failure.message : 'UNKNOWN');

@@ -1,4 +1,4 @@
-import {ApiError,appUrl,bearer,body,db,env,hash,rateLimit,route,rpc,token,uuid} from '@/lib/server';
+import {ApiError,appUrl,bearer,body,db,env,hash,paymentEnvironment,rateLimit,route,rpc,token,uuid} from '@/lib/server';
 import {purchaseEmail} from '@/lib/purchase-contact';
 import {paypalClient} from '@/lib/paypal';
 import {verifiedCapture} from '@/lib/payment-validation';
@@ -23,7 +23,7 @@ export const POST=route(async req=>{
   const store=db();
   const {data:orders,error}=await store.from('orders')
     .select('id,purchase_id,plan,provider_order_id,provider_capture_id,status,purchase_email,paid_at')
-    .eq('environment','sandbox').eq('purchase_email',email).eq('status','paid')
+    .eq('environment',paymentEnvironment()).eq('purchase_email',email).eq('status','paid')
     .order('paid_at',{ascending:false}).limit(20);
   if(error)throw new ApiError('STORAGE_UNAVAILABLE',503);
   const candidates=[];

@@ -25,4 +25,7 @@ test('PayPal payload keeps stored amount, currency, plan and internal order refe
 });
 test('approval links must use trusted HTTPS PayPal origin',()=>{
   for(const href of ['http://www.sandbox.paypal.com/a','https://evil.example/a','https://user@www.sandbox.paypal.com/a','https://www.sandbox.paypal.com:444/a'])assert.throws(()=>approvalLink({links:[{rel:'approve',href}]}));
+  assert.equal(approvalLink({links:[{rel:'approve',href:'https://www.paypal.com/checkoutnow?token=LIVE'}]},'live'),'https://www.paypal.com/checkoutnow?token=LIVE');
+  assert.throws(()=>approvalLink({links:[link]},'live'),/PAYPAL_APPROVAL_UNAVAILABLE/);
+  assert.throws(()=>approvalLink({links:[{rel:'approve',href:'https://www.paypal.com/checkoutnow'}]},'sandbox'),/PAYPAL_APPROVAL_UNAVAILABLE/);
 });

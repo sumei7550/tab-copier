@@ -4,7 +4,7 @@ import { existingPaymentAction, approvalLink, paymentPayload, paymentCreateKey }
 import { paypal } from '@/lib/paypal';
 import { purchaseEmail } from '@/lib/purchase-contact';
 import { orderPath } from '@/lib/purchase-routes';
-import { ApiError, appUrl, body, db, hash, rateLimit, route, rpc, websiteOrigin, env, uuid } from '@/lib/server';
+import { ApiError, appUrl, body, db, hash, paymentEnvironment, rateLimit, route, rpc, websiteOrigin, env, uuid } from '@/lib/server';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 export const POST = route(async req => {
@@ -33,7 +33,7 @@ export const POST = route(async req => {
   try{
   if(order.provider_order_id){
     const existing=await paypal(`/v2/checkout/orders/${encodeURIComponent(order.provider_order_id)}`);
-    const action=existingPaymentAction(existing,order.provider_order_id);
+    const action=existingPaymentAction(existing,order.provider_order_id,paymentEnvironment());
     if(order.capture_started_at || action.kind==='confirm')return {orderId:order.id,approvalUrl:receipt};
     if(Date.parse(order.checkout_expires_at)<=Date.now())throw new ApiError('ORDER_CHECKOUT_EXPIRED',409);
     if(action.kind==='resume')return {orderId:order.id,approvalUrl:action.url};
@@ -41,7 +41,7 @@ export const POST = route(async req => {
   }
   if(Date.parse(order.checkout_expires_at)<=Date.now())throw new ApiError('ORDER_CHECKOUT_EXPIRED',409);
   const created = await paypal('/v2/checkout/orders', 'POST',paymentPayload(order,env('PAYPAL_MERCHANT_ID'),appUrl()),paymentCreateKey(order.id,order.provider_order_id));
-  const approval=approvalLink(created);
+  const approval=approvalLink(created,paymentEnvironment());
   let attach=db().from('orders').update({provider_order_id:created.id})
     .eq('id',order.id).eq('purchase_id',session.id).eq('status','created').is('closed_at',null).is('capture_started_at',null)
     .gt('checkout_expires_at',new Date().toISOString());

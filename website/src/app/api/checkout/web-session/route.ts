@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiError, db, hash, rateLimit, sandboxOnly, token, websiteOrigin } from '@/lib/server';
+import { ApiError, db, hash, rateLimit, requirePaymentEnvironment, token, websiteOrigin } from '@/lib/server';
 
 export const runtime = 'nodejs';
 
 export async function POST(req: NextRequest) {
   try {
-    sandboxOnly(); websiteOrigin(req); await rateLimit(req, 'web-purchase-session', 10);
+    requirePaymentEnvironment(); websiteOrigin(req); await rateLimit(req, 'web-purchase-session', 10);
     // The browser never supplies an installation ID or receives a poll token.
     // Website purchases are claimed later through confirmed purchase email.
     const id = randomUUID(), secret = token();

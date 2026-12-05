@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ApiError, body, hash, rpc, sandboxOnly, token, websiteOrigin } from '@/lib/server';
+import { ApiError, body, hash, rpc, requirePaymentEnvironment, token, websiteOrigin } from '@/lib/server';
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
   try {
-    sandboxOnly(); websiteOrigin(req);
+    requirePaymentEnvironment(); websiteOrigin(req);
     const { ticket } = await body(req);
     if (typeof ticket !== 'string' || ticket.length !== 43) throw new ApiError('INVALID_TICKET');
     const secret = token();

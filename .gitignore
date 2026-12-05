@@ -22,4 +22,5 @@ website/.env*
 !website/.env.example
 website/*.tsbuildinfo
 website/sandbox-public-key.pem
+website/live-public-key.pem
 build/

@@ -1,8 +1,8 @@
 import 'server-only';
-import { ApiError, env, sandboxOnly } from './server';
+import { ApiError, env, paymentEnvironment } from './server';
+const baseUrl = () => paymentEnvironment() === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
 async function accessToken() {
-  sandboxOnly();
-  const base = 'https://api-m.sandbox.paypal.com';
+  const base = baseUrl();
   const auth = await fetch(`${base}/v1/oauth2/token`, { method: 'POST', headers: {
     Authorization: `Basic ${Buffer.from(`${env('PAYPAL_CLIENT_ID')}:${env('PAYPAL_CLIENT_SECRET')}`).toString('base64')}`,
     'Content-Type': 'application/x-www-form-urlencoded',
@@ -12,7 +12,7 @@ async function accessToken() {
   return access_token as string;
 }
 async function request(access_token:string,path:string,method='GET',data?:unknown,requestId?:string){
-  const base='https://api-m.sandbox.paypal.com';
+  const base=baseUrl();
   const response = await fetch(`${base}${path}`, { method, headers: {
     Authorization: `Bearer ${access_token}`, 'Content-Type': 'application/json',
     ...(requestId ? { 'PayPal-Request-Id': requestId } : {}),
