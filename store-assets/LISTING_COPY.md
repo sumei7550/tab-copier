@@ -39,17 +39,17 @@ The `tabs` permission reads titles and URLs needed to create copy text; `tabGrou
 | Locale | Title | Summary |
 |---|---|---|
 | 简体中文 | Tab Copier – 一键导出标签页链接 | 将选中的 Chrome 标签页复制为 Markdown、URL、标题加链接或 HTML。可选付费 Pro 功能。 |
-| 繁體中文 | Tab Copier – 匯出分頁連結 | 將選取的分頁複製為 Markdown、連結或 HTML。分頁內容留在本機。 |
-| 日本語 | Tab Copier – タブをMarkdownへ書き出し | 選択したタブを Markdown、リンク、HTML としてコピー。タブの内容は端末内に残ります。 |
-| 한국어 | Tab Copier – 탭을 Markdown으로 내보내기 | 선택한 탭을 Markdown, 링크 또는 HTML로 복사합니다. 탭 내용은 기기에 남습니다. |
-| Español | Tab Copier – Exportar pestañas a Markdown | Copia pestañas seleccionadas como Markdown, enlaces o HTML. El contenido permanece en el dispositivo. |
-| Deutsch | Tab Copier – Tabs als Markdown exportieren | Kopiert ausgewählte Tabs als Markdown, Links oder HTML. Tab-Inhalte bleiben auf dem Gerät. |
-| Français | Tab Copier – Exporter les onglets en Markdown | Copiez les onglets sélectionnés en Markdown, liens ou HTML. Le contenu reste sur l'appareil. |
-| Русский | Tab Copier – Экспорт вкладок в Markdown | Копируйте выбранные вкладки как Markdown, ссылки или HTML. Содержимое остаётся на устройстве. |
-| ไทย | Tab Copier – ส่งออกแท็บเป็น Markdown | คัดลอกแท็บที่เลือกเป็น Markdown ลิงก์ หรือ HTML เนื้อหาแท็บอยู่บนอุปกรณ์ |
-| Bahasa Melayu | Tab Copier – Eksport tab ke Markdown | Salin tab terpilih sebagai Markdown, pautan atau HTML. Kandungan tab kekal pada peranti. |
-| Bahasa Indonesia | Tab Copier – Ekspor tab ke Markdown | Salin tab pilihan sebagai Markdown, tautan, atau HTML. Isi tab tetap di perangkat. |
-| Português (Brasil) | Tab Copier – Exportar abas para Markdown | Copie abas selecionadas como Markdown, links ou HTML. O conteúdo fica no dispositivo. |
+| 繁體中文 | Tab Copier – 匯出分頁連結 | 將選取的 Chrome 分頁複製為 Markdown、URL、標題加連結或 HTML。可選付費 Pro 功能。 |
+| 日本語 | Tab Copier – タブをMarkdownへ書き出し | 選択したChromeタブをMarkdown、URL、タイトル＋URL、HTMLリンクでコピー。有料のPro機能も選べます。 |
+| 한국어 | Tab Copier – 탭을 Markdown으로 내보내기 | 선택한 Chrome 탭을 Markdown, URL, 제목 + URL 또는 HTML 링크로 복사하세요. 유료 Pro 기능도 선택할 수 있습니다. |
+| Español | Tab Copier – Exportar pestañas a Markdown | Copia pestañas de Chrome como Markdown, URL, título + URL o enlaces HTML. Funciones Pro de pago opcionales. |
+| Deutsch | Tab Copier – Tabs als Markdown exportieren | Ausgewählte Chrome-Tabs als Markdown, URLs, Titel + URL oder HTML-Links kopieren. Optionale kostenpflichtige Pro-Funktionen. |
+| Français | Tab Copier – Exporter les onglets en Markdown | Copiez des onglets Chrome en Markdown, URL, titre + URL ou liens HTML. Fonctions Pro payantes en option. |
+| Русский | Tab Copier – Экспорт вкладок в Markdown | Копируйте вкладки Chrome в Markdown, URL, название + URL или HTML-ссылки. Платные функции Pro по желанию. |
+| ไทย | Tab Copier – ส่งออกแท็บเป็น Markdown | คัดลอกแท็บ Chrome ที่เลือกเป็น Markdown, URL, ชื่อ + URL หรือลิงก์ HTML พร้อมฟีเจอร์ Pro แบบชำระเงิน |
+| Bahasa Melayu | Tab Copier – Eksport tab ke Markdown | Salin tab Chrome terpilih sebagai Markdown, URL, tajuk + URL atau pautan HTML. Ciri Pro berbayar pilihan. |
+| Bahasa Indonesia | Tab Copier – Ekspor tab ke Markdown | Salin tab Chrome terpilih sebagai Markdown, URL, judul + URL, atau tautan HTML. Fitur Pro berbayar opsional. |
+| Português (Brasil) | Tab Copier – Exportar abas para Markdown | Copie abas selecionadas do Chrome como Markdown, URLs, título + URL ou links HTML. Recursos Pro pagos opcionais. |
 
 ## Upload checklist
 
