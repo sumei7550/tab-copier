@@ -1,15 +1,15 @@
-# Chrome Web Store listing kit — Tab Copier 1.2
+# Chrome Web Store listing kit — Tab Copier 1.3
 
 ## Product positioning
 
-**For researchers, writers, and knowledge workers who need to move a set of browser tabs into notes.** Tab Copier copies selected tabs as Markdown, plain URLs, title + URL, or HTML links. Markdown supports unordered lists, numbered lists, and task lists. Tab contents stay on the device.
+**For researchers, writers, and knowledge workers who need to move a set of browser tabs into notes.** Tab Copier copies selected tabs as Markdown, plain URLs, title + URL, or HTML links. The free version allows 3 copies per day, up to 20 tabs per copy. Paid Pro passes unlock unlimited copying, tab groups, duplicate URL removal, and advanced Markdown styles. Tab titles, URLs, and copied text stay on the device.
 
 Use the **Workflow & planning** category. Do not use competitor names or claims such as “best” or “fastest”.
 
 ## English (primary)
 
 - **Title:** Tab Copier – Export Tabs to Markdown
-- **Summary:** Copy tabs as Markdown bullets, numbered or task lists, URLs, title + URL, or HTML links.
+- **Summary:** Copy selected Chrome tabs as Markdown, URLs, title + URL, or HTML links. Optional paid Pro features.
 - **Detailed description:**
 
 Save a research session or share a set of links in seconds. Tab Copier turns selected tabs from your current window or all open windows into clean text ready for notes, documents, email, or chat.
@@ -18,19 +18,20 @@ Features:
 
 - Copy selected tabs from the current window or every open window.
 - Choose Markdown links, URL-only, title + URL, or HTML-link output.
-- Choose an unordered list, numbered list, or unchecked task list for Markdown output. The default is an unordered list.
+- Use up to 3 free copies daily, with up to 20 tabs in each copy.
+- Upgrade through the Tab Copier website for unlimited copies and tab counts, tab group support, duplicate URL removal, and advanced Markdown styles.
+- Choose unordered, numbered, or task-list Markdown output with Pro.
 - Select individual tabs or select all eligible tabs in the chosen window scope.
-- Filter tabs before copying; optionally exclude pinned tabs and duplicate URLs.
+- Filter tabs before copying and optionally exclude pinned tabs. Pro can also remove duplicate URLs.
 - Remove common tracking parameters for cleaner shared links.
 - Preview the selected output before copying.
 - Copy one tab or multiple selected tabs.
 - Open the popup with a customizable Chrome keyboard shortcut.
 - Use the bundled interface translations offline.
-- No account or ads. Tab titles, URLs, and copied text stay on your device.
+- No account required. Purchases and purchase recovery use email confirmation. Tab titles, URLs, and copied text stay on your device.
 - Pseudonymous usage events, including operating system and basic feature interactions, are sent to Mixpanel. The request IP address is used to infer country and location. Filter text and tab contents are not sent.
 
-The `tabs` permission is used only to read the titles and URLs needed to create the text you copy. Those details are never sent to a server. Browser-internal and extension pages are excluded because Chrome restricts access to them.
-The `storage` permission keeps copy preferences and a random analytics identifier on the device. Access to `api.mixpanel.com` is used only for the usage events described above, including IP-based country and location inference.
+The `tabs` permission reads titles and URLs needed to create copy text; `tabGroups` reads group names for Pro group output. Those details are not sent to a server. `storage` saves preferences, local activation state, and a random analytics identifier. `clipboardWrite` and `offscreen` support copying, including from the right-click menu provided by `contextMenus`. `alarms` checks a pending purchase for a limited time. Access to `tab-copier.vercel.app` supports free-copy allowance, purchase, activation, and recovery; access to `api.mixpanel.com` sends the usage events described above. See https://tab-copier.vercel.app/privacy for the full privacy notice.
 
 ## Localized titles and summaries
 
@@ -52,11 +53,11 @@ The `storage` permission keeps copy preferences and a random analytics identifie
 ## Upload checklist
 
 1. Upload `promo-tile-440x280.png` as the small promo tile.
-2. Load this extension in Chrome, then capture four real 1280×800 screenshots: format selection; filtering selected tabs; pasted Markdown in a notes app; settings/privacy screen.
+2. Capture current 1.3 extension screenshots at 1280×800 or 640×400: format selection; Pro tab groups; pasted Markdown; settings. Do not reuse screenshots that show outdated limits or features.
 3. In the Store listing language dropdown, fill each locale. The `_locales` folders in this release make the locales selectable.
-4. Fill the privacy practices form: disclose pseudonymous product interaction events, operating system, and IP-based location inference via Mixpanel. Do not declare collection or transfer of website content, tab titles, URLs, or filter text. Data is not sold.
-5. Add the GitHub repository as homepage/support URL and publish a concise 1.2 release note.
+4. Fill the privacy practices form from the actual 1.3 data flows and https://tab-copier.vercel.app/privacy. Disclose local tab data handling, pseudonymous usage events, operating system, and IP-based location inference via Mixpanel; account for purchase email and payment records on the website. Data is not sold.
+5. Set the public privacy policy URL to https://tab-copier.vercel.app/privacy after its updated content is deployed. Use the website as homepage and the support email or GitHub issues as the support destination.
 
 ## Suggested release note
 
-Adds unordered, numbered, and task-list Markdown output styles. Sends pseudonymous usage events to Mixpanel, including operating system and IP-based location inference. Tab titles, URLs, copied text, and filter text stay on the device.
+Adds paid Pro passes with unlimited copying, tab group support, duplicate URL removal, and advanced Markdown styles. Website purchases can be activated in the extension through email confirmation. Free copying remains available with daily and per-copy limits.

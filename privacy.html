@@ -108,8 +108,9 @@
 
     <h2>Permissions</h2>
     <p><code>tabs</code>: Used to read the titles and URLs of tabs in order to build the copy text shown in the popup. Those titles and URLs never leave your browser.</p>
-    <p><code>storage</code>: Used to save copy preferences and the random analytics identifier on your device.</p>
-    <p><code>api.mixpanel.com</code> host access: Used only to send the usage events described above.</p>
+    <p><code>tabGroups</code>: Used to read group names for group-aware output. <code>storage</code>: Used to save copy preferences, activation state, and the random analytics identifier on your device.</p>
+    <p><code>clipboardWrite</code> and <code>offscreen</code>: Used to copy links from the popup or context menu. <code>contextMenus</code>: Adds copy actions to the browser menu. <code>alarms</code>: Checks a pending purchase for a limited time.</p>
+    <p><code>tab-copier.vercel.app</code> host access: Used for the free-copy allowance, purchases, activation, and recovery. <code>api.mixpanel.com</code> host access: Used for the usage events described above.</p>
 
     <h2>Third-Party Services</h2>
     <p>Usage events described above are sent to Mixpanel (Mixpanel, Inc.) at <code>https://api.mixpanel.com</code>. Mixpanel’s privacy policy is at <a href="https://mixpanel.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">https://mixpanel.com/legal/privacy-policy/</a>. Tab contents are not shared with Mixpanel or any other service.</p>
@@ -117,8 +118,9 @@
     <h2>Data Storage</h2>
     <p>Tab Copier stores copy preferences (such as output format and cleanup options) and a random analytics identifier in <code>chrome.storage.local</code> on your device. It never stores your tab titles, URLs, or copied content.</p>
 
-    <h2>Purchases and Recovery (1.3 Sandbox)</h2>
-    <p>The sandbox website stores a purchase contact email, the payer email returned by verified PayPal payments, plan, order and PayPal transaction identifiers, payment status, license dates, and a random extension installation identifier in Supabase. The website and APIs run on Vercel; PayPal handles payment. Recovery stores requests and operator review notes. Resend sends recovery confirmation emails to eligible purchase addresses. Contact emails are not sent to Mixpanel or used for marketing. The website sends anonymous page and purchase or recovery outcome events to Mixpanel without query parameters, email addresses, order IDs, or recovery links. Contact sumei7550@outlook.com for purchase-data questions or correction/deletion requests; ownership checks apply.</p>
+    <h2>Purchases and Recovery</h2>
+    <p>The website stores a purchase contact email, the payer email returned by verified PayPal payments, plan, order and PayPal transaction identifiers, payment status, license dates, and a random extension installation identifier in Supabase. The website and APIs run on Vercel; PayPal handles payment. Recovery stores requests and operator review notes. Resend sends activation and recovery confirmation emails to eligible purchase addresses. Contact emails are not sent to Mixpanel or used for marketing. The website sends pseudonymous page and purchase or recovery outcome events to Mixpanel without query parameters, email addresses, order IDs, or recovery links. Contact sumei7550@outlook.com for purchase-data questions or correction/deletion requests; ownership checks apply.</p>
+    <p>Our use of information received from Google APIs adheres to the <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq/">Chrome Web Store User Data Policy</a>, including its Limited Use requirements.</p>
 
     <h2>Contact</h2>
     <p>For privacy-related questions, please open an issue at:<br />
@@ -138,8 +140,9 @@
 
     <h2>权限用途</h2>
     <p><code>tabs</code>：用于读取标签页标题和 URL，以便在弹出窗口中生成复制内容。标题和 URL 不会离开你的浏览器。</p>
-    <p><code>storage</code>：用于在本机保存复制偏好和匿名统计用的随机标识。</p>
-    <p><code>api.mixpanel.com</code> 主机访问权限：仅用于发送上述使用事件。</p>
+    <p><code>tabGroups</code>：用于读取分组名称。<code>storage</code>：用于在本机保存复制偏好、激活状态和匿名统计用的随机标识。</p>
+    <p><code>clipboardWrite</code> 和 <code>offscreen</code>：用于从弹窗或右键菜单复制链接。<code>contextMenus</code>：用于添加右键复制操作。<code>alarms</code>：在限定时间内查询待完成的购买。</p>
+    <p><code>tab-copier.vercel.app</code> 主机访问权限：用于免费次数、购买、激活和恢复。<code>api.mixpanel.com</code> 主机访问权限：用于发送上述使用事件。</p>
 
     <h2>第三方服务</h2>
     <p>上述使用事件会发送到 Mixpanel（Mixpanel, Inc.）的 <code>https://api.mixpanel.com</code>。Mixpanel 隐私政策见 <a href="https://mixpanel.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">https://mixpanel.com/legal/privacy-policy/</a>。标签页内容不会分享给 Mixpanel 或其他服务。</p>
@@ -147,8 +150,9 @@
     <h2>数据存储</h2>
     <p>Tab Copier 使用设备上的 <code>chrome.storage.local</code> 保存复制偏好（如输出格式和清理选项）以及一个随机统计标识，不会保存标签页标题、URL 或复制内容。</p>
 
-    <h2>购买与恢复（1.3 沙盒）</h2>
-    <p>沙盒网站在 Supabase 保存购买联系邮箱、PayPal 返回的付款邮箱、套餐、订单与 PayPal 交易标识、付款状态、授权时间和随机插件安装标识。网站及接口运行于 Vercel，PayPal 处理付款。恢复流程保存申请及核查备注，Resend 向符合条件的购买邮箱发送恢复确认邮件。联系邮箱不发送给 Mixpanel，也不用于营销。官网向 Mixpanel 发送匿名页面、购买和恢复结果事件，不包含查询参数、邮箱、订单号或恢复链接。购买数据查询、更正或删除请求可联系 sumei7550@outlook.com，处理前需核实订单归属。</p>
+    <h2>购买与恢复</h2>
+    <p>网站在 Supabase 保存购买联系邮箱、PayPal 返回的付款邮箱、套餐、订单与 PayPal 交易标识、付款状态、授权时间和随机插件安装标识。网站及接口运行于 Vercel，PayPal 处理付款。恢复流程保存申请及核查备注，Resend 向符合条件的购买邮箱发送激活或恢复确认邮件。联系邮箱不发送给 Mixpanel，也不用于营销。官网向 Mixpanel 发送匿名页面、购买和恢复结果事件，不包含查询参数、邮箱、订单号或恢复链接。购买数据查询、更正或删除请求可联系 sumei7550@outlook.com，处理前需核实订单归属。</p>
+    <p>我们使用从 Google API 获得的信息时，遵守 <a href="https://developer.chrome.com/docs/webstore/program-policies/user-data-faq/">Chrome Web Store 用户数据政策</a>，包括 Limited Use 要求。</p>
 
     <h2>联系方式</h2>
     <p>如有隐私相关问题，请通过以下 GitHub 地址联系：<br />
