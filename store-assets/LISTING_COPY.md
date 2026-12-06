@@ -8,6 +8,7 @@ Use the **Workflow & planning** category. Do not use competitor names or claims 
 
 ## English (primary)
 
+- The title and summary below come from `manifest.json` and `_locales/*/messages.json` in the uploaded ZIP. Edit those files and rebuild the ZIP to change either field; the dashboard is for the detailed description and other listing fields.
 - **Title:** Tab Copier – Export Tabs to Markdown
 - **Summary:** Copy selected Chrome tabs as Markdown, URLs, title + URL, or HTML links. Optional paid Pro features.
 - **Detailed description:**
@@ -37,7 +38,7 @@ The `tabs` permission reads titles and URLs needed to create copy text; `tabGrou
 
 | Locale | Title | Summary |
 |---|---|---|
-| 简体中文 | Tab Copier – 一键导出标签页链接 | 将选中的标签页复制为 Markdown、链接或 HTML。标签内容留在本地。 |
+| 简体中文 | Tab Copier – 一键导出标签页链接 | 将选中的 Chrome 标签页复制为 Markdown、URL、标题加链接或 HTML。可选付费 Pro 功能。 |
 | 繁體中文 | Tab Copier – 匯出分頁連結 | 將選取的分頁複製為 Markdown、連結或 HTML。分頁內容留在本機。 |
 | 日本語 | Tab Copier – タブをMarkdownへ書き出し | 選択したタブを Markdown、リンク、HTML としてコピー。タブの内容は端末内に残ります。 |
 | 한국어 | Tab Copier – 탭을 Markdown으로 내보내기 | 선택한 탭을 Markdown, 링크 또는 HTML로 복사합니다. 탭 내용은 기기에 남습니다. |

@@ -19,7 +19,8 @@ for(const file of ['client.mjs','core.mjs','labels.mjs','purchase.mjs','payment-
 // The trusted public key is embedded in generated config.mjs below.
 await unlink(resolve(out,'extension','sandbox-public-key.pem')).catch(error=>{if(error.code!=='ENOENT')throw error;});
 const manifest=JSON.parse(await readFile(resolve(root,'manifest.json'),'utf8'));
-manifest.name=environment==='sandbox'?'Tab Copier 1.3 Sandbox':'Tab Copier';
+// Keep the localized package title in live builds; only sandbox needs a distinct name.
+if(environment==='sandbox')manifest.name='Tab Copier 1.3 Sandbox';
 manifest.version_name=environment==='sandbox'?'1.3.0 sandbox — not for store release':'1.3.0';
 // Replace the development API origin with the exact deployed service host.
 manifest.host_permissions=[...new Set((manifest.host_permissions||[]).filter(host=>host!=='http://localhost:3000/*').concat(origin.origin+'/*'))];
