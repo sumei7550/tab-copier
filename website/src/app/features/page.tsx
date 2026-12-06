@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Eyebrow, ProductShot, StoreButton, UpgradeCta } from '../marketing/components';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/features' },
   title: 'Features — Copy Chrome Tabs Your Way | Tab Copier',
   description: 'Copy selected Chrome tabs as Markdown, URLs, title and URL, or HTML. Preview output, filter tabs, and use Pro tools for duplicate removal and advanced Markdown.',
 };

@@ -6,7 +6,14 @@ import WebAnalytics from './web-analytics';
 import { storeUrl } from './marketing/components';
 import StoreLink from './marketing/store-link';
 
-export const metadata: Metadata = { title: 'Tab Copier', description: 'Copy the Chrome tabs you choose as clean, ready-to-paste links.' };
+export const metadata: Metadata = {
+  metadataBase: new URL('https://tab-copier.vercel.app'),
+  title: 'Tab Copier',
+  description: 'Copy the Chrome tabs you choose as clean, ready-to-paste links.',
+  verification: {
+    google: '-1t7qtzy1DcFD03YxrjvuYazuZgi0DpPgzqf24Fwlro',
+  },
+};
 export default function Layout({ children }: { children: React.ReactNode }) {
   const sandbox = process.env.PAYPAL_ENV === 'sandbox';
   return <html lang="en"><body><WebAnalytics />

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Eyebrow, ProductShot, StoreButton, UpgradeCta } from '../marketing/components';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/how-to-use' },
   title: 'How to Copy Multiple Chrome Tabs | Tab Copier',
   description: 'A simple guide to selecting Chrome tabs, choosing Markdown or another output format, previewing links, and copying the result with Tab Copier.',
 };

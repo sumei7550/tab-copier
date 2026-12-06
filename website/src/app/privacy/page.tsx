@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Eyebrow } from '../marketing/components';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/privacy' },
   title: 'Privacy Notice | Tab Copier',
   description: 'How the Tab Copier extension and website handle tab links, free copies, purchases, recovery, and usage events.',
 };

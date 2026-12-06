@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ComparisonTable, Eyebrow, PriceTeaser, ProductShot, StoreButton, UpgradeCta } from './marketing/components';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/' },
   title: 'Tab Copier — Copy Multiple Chrome Tabs in One Click',
   description: 'Select open Chrome tabs, choose an output format, preview your links, and copy them as Markdown, URLs, title and URL, or HTML.',
 };
