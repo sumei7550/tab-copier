@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { resolveDatabaseSchema } from '../src/lib/database-schema.mjs';
+
+test('Supabase client schema defaults match the deployed sandbox and live databases', () => {
+  assert.equal(resolveDatabaseSchema('live', undefined), 'public');
+  assert.equal(resolveDatabaseSchema('sandbox', undefined), 'tab_copier');
+  assert.equal(resolveDatabaseSchema('live', 'tab_copier'), 'tab_copier');
+  assert.equal(resolveDatabaseSchema('sandbox', 'public'), 'public');
+  assert.equal(resolveDatabaseSchema('live', 'other'), undefined);
+});
 
 test('fresh production schema creates live orders and rejects sandbox orders', async () => {
   const db = new PGlite({ extensions: { pgcrypto } });

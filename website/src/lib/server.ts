@@ -2,6 +2,7 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { createHash, createHmac, randomBytes, createPrivateKey, sign } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { resolveDatabaseSchema } from './database-schema.mjs';
 
 export class ApiError extends Error { constructor(public code: string, public status = 400) { super(code); } }
 export function env(key: string) { const value = process.env[key]; if (!value) throw new ApiError('SERVER_NOT_CONFIGURED', 503); return value; }
@@ -17,7 +18,11 @@ export function appUrl() {
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) throw new ApiError('BAD_SERVER_CONFIG', 503);
   return url.origin;
 }
-export function db() { return createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { db: { schema: 'tab_copier' }, auth: { persistSession: false, autoRefreshToken: false } }); }
+export function db() {
+  const schema = resolveDatabaseSchema(paymentEnvironment(), process.env.SUPABASE_DB_SCHEMA);
+  if (!schema) throw new ApiError('BAD_SERVER_CONFIG', 503);
+  return createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { db: { schema }, auth: { persistSession: false, autoRefreshToken: false } });
+}
 export const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 export const token = () => randomBytes(32).toString('base64url');
 export function refreshToken(purchase: string, poll: string) { return createHmac('sha256', env('TOKEN_DERIVATION_SECRET')).update(`${paymentEnvironment()}:${purchase}:${poll}`).digest('base64url'); }

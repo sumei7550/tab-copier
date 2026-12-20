@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createHash, randomBytes } from 'node:crypto';
 import { verifiedCapture } from '../src/lib/payment-validation.ts';
+import { resolveDatabaseSchema } from '../src/lib/database-schema.mjs';
 const env = name => { if (!process.env[name]) throw new Error(`缺少 ${name}`); return process.env[name]; };
 const args = process.argv.slice(2);
 const arg = name => { const i = args.indexOf(name); return i < 0 ? '' : args[i + 1]; };
@@ -10,7 +11,9 @@ async function main() {
   if (!args.includes('--ownership-verified')) throw new Error('先人工核实购买归属，再使用 --ownership-verified。邮箱/交易号/截图本身不构成证明。');
   const installationId = arg('--support-id')?.replace(/^TC-/i, ''), captureId = arg('--capture-id'), note = arg('--note');
   if (!/^[0-9a-f-]{36}$/i.test(installationId || '') || !/^[A-Z0-9]+$/.test(captureId) || !note || note.length > 500) throw new Error('需提供 --support-id TC-UUID --capture-id PayPal收款交易号 --note 非敏感核查备注');
-  const store = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { db: { schema: 'tab_copier' }, auth: { persistSession: false, autoRefreshToken: false } });
+  const schema = resolveDatabaseSchema('sandbox', process.env.SUPABASE_DB_SCHEMA);
+  if (!schema) throw new Error('SUPABASE_DB_SCHEMA 只能为 public 或 tab_copier');
+  const store = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { db: { schema }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: sessions, error: sessionError } = await store.from('recovery_sessions').select('id').eq('installation_id', installationId).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1);
   if (sessionError || !sessions?.length) throw new Error('此序列号尚无有效恢复会话，请让用户在插件点击“恢复购买”后重试；普通反馈无需恢复会话。');
   const recoveryId = sessions[0].id;
