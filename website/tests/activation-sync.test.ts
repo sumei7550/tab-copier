@@ -24,7 +24,7 @@ test('opening popup automatically activates a paid purchase and updates controls
     if(revoked&&String(url).endsWith('/licenses/refresh'))return {ok:false,json:async()=>({error:'REVOKED'})};
     if(expiredOldRefresh&&(String(url).endsWith('/licenses/refresh')||String(url).endsWith('/activate')))return {ok:false,json:async()=>({error:'EXPIRED'})};
     if(String(url).endsWith('/recovery/requests'))return {ok:true,json:async()=>({recoveryId:'request',recoverySecret:'secret',expiresAt:new Date(Date.now()+86400000).toISOString()})};
-    if(String(url).endsWith('/redeem')&&!recoveryConfirmed)return {ok:false,json:async()=>({error:'RECOVERY_PENDING'})};
+    if(String(url).endsWith('/redeem')&&(!recoveryConfirmed||String(url).endsWith('/unconfirmed-activation/redeem')))return {ok:false,json:async()=>({error:'RECOVERY_PENDING'})};
     if(String(url).endsWith('/checkout')){legacyReview=false;return {ok:true,json:async()=>({status:'paid'})};}
     return {ok:true,json:async()=>String(url).endsWith('/status')?{status:legacyReview?'review':'paid'}:{entitlement,refreshToken:'refresh'}};
   }) as any;
@@ -68,6 +68,15 @@ test('opening popup automatically activates a paid purchase and updates controls
     assert.equal(data.refreshToken,'refresh','opening the popup automatically redeems a confirmed recovery');
     assert.ok(calls.slice(start).some(url=>url.endsWith('/redeem')));
     assert.ok(!calls.slice(start).some(url=>url.endsWith('/activate')));
+    data={...structuredClone(oldRecovery),websiteActivationId:'unconfirmed-activation',websiteActivationSecret:'activation-secret',websiteActivationExpiresAt:oldRecovery.recoveryExpiresAt};
+    start=calls.length;
+    await send('state');
+    for(let i=0;i<50&&data.recoveryId;i++)await new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(data.refreshToken,'refresh','an unconfirmed website activation must not block confirmed recovery');
+    assert.deepEqual(calls.slice(start).filter(url=>url.endsWith('/redeem')).map(url=>new URL(url).pathname),[
+      '/api/recovery/unconfirmed-activation/redeem',
+      '/api/recovery/request/redeem',
+    ]);
     data={...structuredClone(oldRecovery),entitlement};start=calls.length;
     await send('state');
     for(let i=0;i<50&&data.refreshToken==='old-refresh';i++)await new Promise(resolve=>setTimeout(resolve,5));

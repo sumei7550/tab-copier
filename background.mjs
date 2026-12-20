@@ -133,12 +133,11 @@ async function redeemPendingRecovery(purpose='recovery'){
 }
 function attemptRecovery(purpose='recovery'){
   if(purpose==='activation'){
-    if(!websiteActivationFlight)websiteActivationFlight=redeemPendingRecovery('activation').finally(()=>{websiteActivationFlight=undefined;});
+    if(!websiteActivationFlight)websiteActivationFlight=Promise.resolve(recoveryFlight).catch(()=>{}).then(result=>result==='active'?result:redeemPendingRecovery('activation')).finally(()=>{websiteActivationFlight=undefined;});
     return websiteActivationFlight;
   }
-  if(!recoveryFlight)recoveryFlight=redeemPendingRecovery().finally(()=>{recoveryFlight=undefined;});return recoveryFlight;
+  if(!recoveryFlight)recoveryFlight=Promise.resolve(websiteActivationFlight).catch(()=>{}).then(result=>result==='active'?result:redeemPendingRecovery()).finally(()=>{recoveryFlight=undefined;});return recoveryFlight;
 }
-function redeemInBackground(purpose='recovery'){void attemptRecovery(purpose).catch(()=>{});}
 async function resumePurchasePolling(s){
   if(!s.purchaseStartedAt||Date.now()-s.purchaseStartedAt>600_000){
     await chrome.storage.local.set({purchaseStartedAt:Date.now()});
@@ -180,9 +179,11 @@ async function handle(message) {
   if (message.type === 'state') {
     const s = await chrome.storage.local.get(['purchaseId', 'refreshToken', 'recoveryId', 'recoverySecret', 'recoveryExpiresAt','websiteActivationId','websiteActivationSecret','websiteActivationExpiresAt', 'entitlement', 'lastLicenseCheck','purchaseStartedAt']);
     const cached=await state();
-    if(s.websiteActivationId&&s.websiteActivationSecret&&Date.parse(s.websiteActivationExpiresAt)>Date.now())redeemInBackground('activation');
-    else if(s.recoveryId&&s.recoverySecret&&Date.parse(s.recoveryExpiresAt)>Date.now())redeemInBackground();
-    else if(s.purchaseId&&!s.refreshToken&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});
+    const hasWebsiteActivation=s.websiteActivationId&&s.websiteActivationSecret&&Date.parse(s.websiteActivationExpiresAt)>Date.now();
+    const hasRecovery=s.recoveryId&&s.recoverySecret&&Date.parse(s.recoveryExpiresAt)>Date.now();
+    if(hasWebsiteActivation)void attemptRecovery('activation').catch(()=>{});
+    if(hasRecovery)void attemptRecovery().catch(()=>{});
+    if(!hasWebsiteActivation&&!hasRecovery&&s.purchaseId&&!s.refreshToken&&!cached.claims)void resumePurchasePolling(s).catch(()=>{});
     if(!s.recoveryId&&(!s.lastLicenseCheck||Date.now()-s.lastLicenseCheck>12*3_600_000))refreshInBackground();
     if (cached.access.unlimited) return cached;
     return serial(async () => {
