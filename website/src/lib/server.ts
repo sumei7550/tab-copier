@@ -17,7 +17,7 @@ export function appUrl() {
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) throw new ApiError('BAD_SERVER_CONFIG', 503);
   return url.origin;
 }
-export function db() { return createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false, autoRefreshToken: false } }); }
+export function db() { return createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { db: { schema: 'tab_copier' }, auth: { persistSession: false, autoRefreshToken: false } }); }
 export const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 export const token = () => randomBytes(32).toString('base64url');
 export function refreshToken(purchase: string, poll: string) { return createHmac('sha256', env('TOKEN_DERIVATION_SECRET')).update(`${paymentEnvironment()}:${purchase}:${poll}`).digest('base64url'); }

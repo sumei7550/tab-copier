@@ -27,6 +27,7 @@ npm run dev
 ```
 
 1. 新建独立 Supabase 测试项目，按顺序检查并执行 supabase/migrations/001_sandbox.sql、002_manual_recovery.sql、003_resume_checkout.sql、004_purchase_contact.sql 和 005_transaction_aliases.sql。已执行过 001–004 的数据库只执行 005；保留现有订单与授权。迁移已通过本地 PostgreSQL/WASM 验证，远程执行需在 Supabase SQL Editor 完成。
+   现有共享 Sandbox 已执行 001–013 时，额外执行 015_product_schema.sql，并在 Supabase Data API 的 Exposed schemas 加入 tab_copier。不要在这里执行 014_live_environment.sql；它只用于另建的空生产项目。Tab Copier 的业务表与 RPC 迁移到 tab_copier，不创建空的 shared schema。
 2. 在 .env.local 配置沙盒应用 Client ID/Secret、沙盒商户 ID、Webhook ID、Supabase URL/服务端密钥。真实卖家邮箱不能替代这些值，沙盒卖家与正式个人卖家是不同环境。
 3. 执行 `node scripts/create-sandbox-keys.mjs` 生成本地 Ed25519 密钥和派生密钥。工具仅写入未追踪的 .env.local，拒绝覆盖已有密钥；sandbox-public-key.pem 供调试扩展使用。不要把私钥放调试扩展或 NEXT_PUBLIC_ 变量。设置 ENTITLEMENT_KEY_ID=sandbox-v1。
 4. Webhook 配置可从公网访问的沙盒 Vercel URL，订阅 PAYMENT.CAPTURE.COMPLETED / REFUNDED / REVERSED，APP_URL 与部署 origin 一致。localhost 本身不能接收 PayPal 通知。
