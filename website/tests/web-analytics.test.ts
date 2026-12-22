@@ -8,7 +8,13 @@ test('web analytics keeps only approved event fields and public paths',()=>{
   const values=new Map<string,string>();
   Object.defineProperty(globalThis,'window',{configurable:true,value:{}});
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>values.set(key,value)}});
-  globalThis.fetch=(async(_url:unknown,options:RequestInit)=>{sent.push(JSON.parse(String(options.body)));return {ok:true};}) as typeof fetch;
+  globalThis.fetch=(async(url:unknown,options:RequestInit)=>{
+    const data=new URL(String(url)).searchParams.get('data');
+    assert.ok(data);
+    sent.push(JSON.parse(decodeURIComponent(escape(atob(data)))));
+    assert.equal(options.headers,undefined);
+    return {ok:true};
+  }) as typeof fetch;
   try{
     trackWeb('web_page_viewed',{page_path:'/recovery',page_type:'recovery',email:'private@example.test',ticket:'secret'});
     trackWeb('web_page_viewed',{page_path:'/recovery/private-token',page_type:'recovery'});

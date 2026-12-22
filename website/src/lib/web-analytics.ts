@@ -33,6 +33,7 @@ export function trackWeb(event:WebEvent,properties:Record<string,string|number|b
   try{
     const safeProperties=Object.fromEntries(Object.entries(properties).filter(([key])=>(eventFields[event] as readonly string[]).includes(key)));
     const payload=[{event,properties:{...safeProperties,token,distinct_id:distinctId(),time:Math.floor(Date.now()/1000),$insert_id:crypto.randomUUID(),surface:'web',ui_language:navigator.language}}];
-    void fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),keepalive:true}).catch(()=>{});
+    const data=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    void fetch(`${endpoint}&data=${encodeURIComponent(data)}`,{method:'POST',keepalive:true}).catch(()=>{});
   }catch{/* Analytics must never interrupt checkout or recovery. */}
 }
