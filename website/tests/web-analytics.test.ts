@@ -4,9 +4,11 @@ import {trackWeb} from '../src/lib/web-analytics.ts';
 
 test('web analytics keeps only approved event fields and public paths',()=>{
   const originalWindow=globalThis.window,originalStorage=globalThis.localStorage,originalFetch=globalThis.fetch;
+  const originalNavigator=globalThis.navigator;
   const sent:unknown[]=[];
   const values=new Map<string,string>();
   Object.defineProperty(globalThis,'window',{configurable:true,value:{}});
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{language:'en-US',platform:'Win32'}});
   Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>values.set(key,value)}});
   globalThis.fetch=(async(url:unknown,options:RequestInit)=>{
     const data=new URL(String(url)).searchParams.get('data');
@@ -31,6 +33,8 @@ test('web analytics keeps only approved event fields and public paths',()=>{
     assert.equal(event.properties.email,undefined);
     assert.equal(event.properties.ticket,undefined);
     assert.ok(event.properties.distinct_id);
+    assert.equal(event.properties.$os,'Win32');
+    assert.equal(event.properties.ui_language,'en-US');
     const events=sent.map(payload=>(payload as Array<{event:string;properties:Record<string,unknown>}>)[0]);
     assert.deepEqual(events.slice(1,3).map(item=>item.properties.page_path),['/features','/how-to-use']);
     assert.equal(events[3].properties.placement,'header');
@@ -43,6 +47,7 @@ test('web analytics keeps only approved event fields and public paths',()=>{
     assert.equal(events[6].properties.ticket,undefined);
   }finally{
     Object.defineProperty(globalThis,'window',{configurable:true,value:originalWindow});
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:originalNavigator});
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:originalStorage});
     globalThis.fetch=originalFetch;
   }

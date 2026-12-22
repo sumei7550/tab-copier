@@ -32,7 +32,8 @@ export function trackWeb(event:WebEvent,properties:Record<string,string|number|b
   if(event==='web_page_viewed'&&!publicPages.has(String(properties.page_path)))return;
   try{
     const safeProperties=Object.fromEntries(Object.entries(properties).filter(([key])=>(eventFields[event] as readonly string[]).includes(key)));
-    const payload=[{event,properties:{...safeProperties,token,distinct_id:distinctId(),time:Math.floor(Date.now()/1000),$insert_id:crypto.randomUUID(),surface:'web',ui_language:navigator.language}}];
+    const platform=(navigator as Navigator&{userAgentData?:{platform?:string}}).userAgentData?.platform||navigator.platform;
+    const payload=[{event,properties:{...safeProperties,token,distinct_id:distinctId(),time:Math.floor(Date.now()/1000),$insert_id:crypto.randomUUID(),$os:platform,surface:'web',ui_language:navigator.language}}];
     const data=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     void fetch(`${endpoint}&data=${encodeURIComponent(data)}`,{method:'POST',keepalive:true}).catch(()=>{});
   }catch{/* Analytics must never interrupt checkout or recovery. */}
