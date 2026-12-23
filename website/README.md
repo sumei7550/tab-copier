@@ -1,5 +1,7 @@
 # Tab Copier 1.3 · 沙盒工程
 
+> **现状说明（2026-12-23）**：本文件下方保留了早期沙盒交接和操作细节，其中部分内容已被后续实现取代（包括网站直接购买、自助邮箱恢复、支付事件定时补偿及迁移版本）。开始操作前请先读 [`../docs/CURRENT_STATE.md`](../docs/CURRENT_STATE.md)、[`../docs/DEVELOPMENT_GUIDE.md`](../docs/DEVELOPMENT_GUIDE.md) 和 [`../docs/TEST_CATALOG.md`](../docs/TEST_CATALOG.md)。迁移必须先核对目标数据库已应用版本；001–013 是 Sandbox 演进，014 仅用于全新隔离 Live 数据库。远程部署/迁移状态不可由本地文档或源码推定。
+
 已收款旧 trial/review 修复：在 007 后执行 `008_reconcile_legacy_trial_review.sql`。插件或原购买结果页会对当前私密会话的历史未授权订单重新向 PayPal 核款，通过后补建授权；不新建付款、不批量放行 review，不恢复退款/撤销或已有授权的订单。见 `../docs/1.3/LEGACY_PAID_REVIEW_REPAIR.md`。
 
 2026-12-01 试用规则更新：三天体验只限制购买联系邮箱，不限制 PayPal 付款账号；检查放在付款前。升级现有 001–006 数据库时需执行 `007_trial_purchase_email.sql`。不增加用户表或用户密码；详见 `../docs/1.3/TRIAL_EMAIL_POLICY.md`。旧 review 订单不自动更改，须单独核查。

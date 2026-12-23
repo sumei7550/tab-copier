@@ -1,5 +1,7 @@
 # 1.3 测试方案（评审草案）
 
+> 本文件是历史测试方案草案，不是当前完整测试清单或已执行报告。现有自动化资产及缺口映射见 [`../TEST_CATALOG.md`](../TEST_CATALOG.md)；本次未执行测试。
+
 状态：2026-11-27 同步自动激活及邮件人工恢复。尚未执行，不构成通过结论。来源：../RELEASE_1.3_PLAN.md、DEVELOPMENT_DESIGN.md、UI_DESIGN.md。
 
 已参考 testspec-plan 技能：当前无 canonical requirements/analysis/v2 context，不满足正式 strategy 的生成前置条件；此文件为工程评审草案，不是已验证的 TestSpec strategy。未决规则不能由测试自行补全。
