@@ -1,0 +1,7 @@
+{
+  "version": "1.3.0",
+  "versionName": "1.3.0 sandbox — not for store release",
+  "builtPopupSha256": "ea2f3b29dcc73486904eebe6ea44487402167cf5316fde1be926dc7587bc9780",
+  "builtCssSha256": "81dbdb57628c5d52a3456702dbab92a651062b0320946abbbb8660baf43c1afc",
+  "fixture": "Illustrative tab titles and URLs. Built UI markup and CSS are used; runtime scripts are replaced for isolated capture."
+}
